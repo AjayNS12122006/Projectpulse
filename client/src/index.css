@@ -2,10 +2,26 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
 }
 
-.dark body {
-  @apply bg-slate-950 text-slate-100;
+body {
+  @apply bg-slate-50 font-sans text-slate-900 antialiased;
+}
+
+.input {
+  @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50;
+}
+
+.card {
+  @apply rounded-xl border border-slate-200 bg-white shadow-sm;
 }
