@@ -1,0 +1,163 @@
+import mongoose from "mongoose";
+import Project from "../models/Project.js";
+
+const OWNER_FIELDS = "name username profileImage college";
+
+// Accepts an array or a comma-separated string, returns a clean array
+const toArray = (value) => {
+  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
+  if (typeof value === "string") return value.split(",").map((v) => v.trim()).filter(Boolean);
+  return [];
+};
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Shapes a project for the client and adds per-user flags
+const format = (project, userId) => {
+  const obj = project.toObject();
+  obj.isLiked = userId ? project.likes.some((id) => id.equals(userId)) : false;
+  obj.isFollowing = userId ? project.followers.some((id) => id.equals(userId)) : false;
+  obj.followersCount = project.followers.length;
+  delete obj.likes;
+  delete obj.followers;
+  return obj;
+};
+
+const pickFields = (body) => {
+  const fields = {};
+  const plain = [
+    "name", "description", "details", "image", "category",
+    "githubUrl", "demoUrl", "status", "lookingForMembers", "teamSize",
+  ];
+  plain.forEach((key) => {
+    if (body[key] !== undefined) fields[key] = body[key];
+  });
+  if (body.technologies !== undefined) fields.technologies = toArray(body.technologies);
+  if (body.requiredSkills !== undefined) fields.requiredSkills = toArray(body.requiredSkills);
+  return fields;
+};
+
+export const createProject = async (req, res, next) => {
+  try {
+    const project = await Project.create({
+      ...pickFields(req.body),
+      owner: req.user._id,
+      teamMembers: [req.user._id],
+    });
+    await project.populate("owner", OWNER_FIELDS);
+    res.status(201).json({ project: format(project, req.user._id) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listProjects = async (req, res, next) => {
+  try {
+    const { sort = "latest", category, status, q, owner, lookingForMembers } = req.query;
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 10, 30);
+
+    const filter = {};
+    if (category) filter.category = category;
+    if (status) filter.status = status;
+    if (owner && mongoose.isValidObjectId(owner)) filter.owner = owner;
+    if (lookingForMembers === "true") filter.lookingForMembers = true;
+    if (q) {
+      const regex = new RegExp(escapeRegex(q.trim()), "i");
+      filter.$or = [
+        { name: regex },
+        { description: regex },
+        { technologies: regex },
+        { requiredSkills: regex },
+      ];
+    }
+
+    const sortBy =
+      sort === "trending"
+        ? { likesCount: -1, views: -1, createdAt: -1 }
+        : { createdAt: -1 };
+
+    const [projects, total] = await Promise.all([
+      Project.find(filter)
+        .sort(sortBy)
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate("owner", OWNER_FIELDS),
+      Project.countDocuments(filter),
+    ]);
+
+    res.json({
+      projects: projects.map((p) => format(p, req.user?._id)),
+      page,
+      pages: Math.ceil(total / limit),
+      total,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getProject = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    const project = await Project.findByIdAndUpdate(id, { $inc: { views: 1 } }, { new: true })
+      .populate("owner", OWNER_FIELDS)
+      .populate("teamMembers", OWNER_FIELDS);
+
+    if (!project) return res.status(404).json({ message: "Project not found" });
+
+    res.json({ project: format(project, req.user?._id) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateProject = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    const project = await Project.findById(id);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+
+    if (!project.owner.equals(req.user._id)) {
+      return res.status(403).json({ message: "You can only edit your own projects" });
+    }
+
+    project.set(pickFields(req.body));
+    await project.save();
+    await project.populate("owner", OWNER_FIELDS);
+    await project.populate("teamMembers", OWNER_FIELDS);
+
+    res.json({ project: format(project, req.user._id) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteProject = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    const project = await Project.findById(id);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+
+    if (!project.owner.equals(req.user._id)) {
+      return res.status(403).json({ message: "You can only delete your own projects" });
+    }
+
+    await project.deleteOne();
+    res.json({ message: "Project deleted" });
+  } catch (error) {
+    next(error);
+  }
+};

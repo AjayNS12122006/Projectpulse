@@ -1,0 +1,31 @@
+import mongoose from "mongoose";
+import { CATEGORIES, STATUSES } from "../utils/constants.js";
+
+const projectSchema = new mongoose.Schema(
+  {
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 100 },
+    description: { type: String, required: true, trim: true, maxlength: 300 },
+    details: { type: String, default: "", trim: true, maxlength: 5000 },
+    image: { type: String, default: "" },
+    category: { type: String, enum: CATEGORIES, default: "Other" },
+    technologies: [{ type: String, trim: true }],
+    githubUrl: { type: String, default: "", trim: true },
+    demoUrl: { type: String, default: "", trim: true },
+    status: { type: String, enum: STATUSES, default: "Idea" },
+    requiredSkills: [{ type: String, trim: true }],
+    lookingForMembers: { type: Boolean, default: false },
+    teamSize: { type: Number, default: 1, min: 1, max: 50 },
+    teamMembers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    followers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    likes: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    likesCount: { type: Number, default: 0 },
+    commentsCount: { type: Number, default: 0 },
+    views: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+projectSchema.index({ name: "text", description: "text", technologies: "text" });
+
+export default mongoose.model("Project", projectSchema);
