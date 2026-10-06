@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, Link, useNavigate } from "react-router-dom";
 import {
   Home, Compass, FolderKanban, Bookmark, Users, Bell, Settings, LogOut, PlusCircle,
 } from "lucide-react";
@@ -31,9 +31,9 @@ export default function Sidebar() {
       </div>
 
       <div className="px-3">
-        <button className="btn-primary w-full">
-          <PlusCircle size={18} /> New project
-        </button>
+       <Link to="/create" className="btn-primary w-full">
+  <PlusCircle size={18} /> New project
+</Link>
       </div>
 
       <nav className="mt-4 flex-1 space-y-1 px-3">
