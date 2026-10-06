@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, ArrowLeft,
+  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import Comment from "../components/Comment.jsx";
@@ -46,6 +46,18 @@ export default function ProjectDetails() {
       setProject((p) => ({ ...p, isLiked: res.data.isLiked, likesCount: res.data.likesCount }));
     } catch (err) {
       toast.error(err.response?.data?.message || "Could not update like");
+    }
+  };
+    const toggleFollow = async () => {
+    try {
+      const res = await api.post(`/projects/${id}/follow`);
+      setProject((p) => ({
+        ...p,
+        isFollowing: res.data.isFollowing,
+        followersCount: res.data.followersCount,
+      }));
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not update follow");
     }
   };
 
@@ -148,12 +160,28 @@ export default function ProjectDetails() {
                 </span>
               </div>
               <p className="mt-2 text-sm text-slate-500">
-                by <span className="font-semibold text-slate-700">{project.owner?.name}</span>{" "}
-                (@{project.owner?.username}) · {timeAgo(project.createdAt)} · {project.category}
+                by{" "}
+                {project.owner?.username ? (
+                  <Link to={`/u/${project.owner.username}`} className="font-semibold text-slate-700 hover:text-indigo-600">
+                    {project.owner.name}
+                  </Link>
+                ) : (
+                  project.owner?.name || "Unknown user"
+                )}
+                {project.owner?.username && ` (@${project.owner.username})`} · {timeAgo(project.createdAt)} · {project.category}
               </p>
             </div>
 
-            <div className="flex gap-2">
+                      <div className="flex gap-2">
+              {project.owner?._id !== user?._id && (
+                <button
+                  onClick={toggleFollow}
+                  className={project.isFollowing ? "btn-secondary" : "btn-primary"}
+                >
+                  {project.isFollowing ? <UserCheck size={17} /> : <UserPlus size={17} />}
+                  {project.isFollowing ? "Following" : "Follow"}
+                </button>
+              )}
               <button
                 onClick={toggleLike}
                 className={`btn-secondary ${project.isLiked ? "!border-rose-200 !bg-rose-50 !text-rose-600" : ""}`}
@@ -221,13 +249,17 @@ export default function ProjectDetails() {
 
           <h2 className="mt-6 text-lg font-semibold">Team</h2>
           <div className="mt-3 flex flex-wrap gap-3">
-            {project.teamMembers?.map((m) => (
-              <div key={m._id} className="flex items-center gap-2 rounded-full bg-slate-50 py-1 pl-1 pr-4 ring-1 ring-slate-200">
+            {project.teamMembers?.filter((m) => m?.username).map((m) => (
+              <Link
+                key={m._id}
+                to={`/u/${m.username}`}
+                className="flex items-center gap-2 rounded-full bg-slate-50 py-1 pl-1 pr-4 ring-1 ring-slate-200 hover:bg-slate-100"
+              >
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">
                   {m.name?.[0]?.toUpperCase()}
                 </div>
                 <span className="text-sm font-medium">{m.name}</span>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

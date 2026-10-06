@@ -4,8 +4,15 @@ import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import Home from "./pages/Home.jsx";
 import CreateProject from "./pages/CreateProject.jsx";
-import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import ProjectDetails from "./pages/ProjectDetails.jsx";
+import Profile from "./pages/Profile.jsx";
+import EditProfile from "./pages/EditProfile.jsx";
+import ComingSoon from "./pages/ComingSoon.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import Search from "./pages/Search.jsx";
+import Explore from "./pages/Explore.jsx";
+
+const guard = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
 
 export default function App() {
   return (
@@ -13,31 +20,23 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route
-        path="/home"
-        element={
-          <ProtectedRoute>
-            <Home />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/create"
-        element={
-          <ProtectedRoute>
-            <CreateProject />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-  path="/projects/:id"
-  element={
-    <ProtectedRoute>
-      <ProjectDetails />
-    </ProtectedRoute>
-  }
-/>
+      <Route path="/home" element={guard(<Home />)} />
+      <Route path="/create" element={guard(<CreateProject />)} />
+      <Route path="/projects/:id" element={guard(<ProjectDetails />)} />
+      <Route path="/u/:username" element={guard(<Profile />)} />
+      <Route path="/profile/edit" element={guard(<EditProfile />)} />
+            <Route path="/search" element={guard(<Search />)} />
+                 <Route path="/explore" element={guard(<Explore />)} />
+      {/* Not built yet */}
+      <Route path="/explore" element={guard(<ComingSoon title="Explore" />)} />
+      <Route path="/my-projects" element={guard(<ComingSoon title="My Projects" />)} />
+      <Route path="/saved" element={guard(<ComingSoon title="Saved Projects" />)} />
+      <Route path="/teammates" element={guard(<ComingSoon title="Find Teammates" />)} />
+      <Route path="/notifications" element={guard(<ComingSoon title="Notifications" />)} />
+      <Route path="/settings" element={guard(<ComingSoon title="Settings" />)} />
+
+      {/* Any unknown address */}
+      <Route path="*" element={guard(<ComingSoon title="This page" />)} />
     </Routes>
-    
   );
 }

@@ -36,3 +36,4 @@ export const gradientFor = (text = "") => {
   for (const ch of text) hash = (hash * 31 + ch.charCodeAt(0)) % 1000;
   return gradients[hash % gradients.length];
 };
+export const withProtocol = (url) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);

@@ -1,7 +1,7 @@
 import User from "../models/User.js";
 import generateToken from "../utils/generateToken.js";
 
-const userResponse = (user) => ({
+export const userResponse = (user) => ({
   _id: user._id,
   name: user.name,
   username: user.username,

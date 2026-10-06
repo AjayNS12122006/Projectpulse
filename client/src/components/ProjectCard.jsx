@@ -8,21 +8,28 @@ export default function ProjectCard({ project }) {
     likesCount, commentsCount, followersCount, lookingForMembers, createdAt,
   } = project;
 
+  const ownerInfo = (
+    <div className="flex items-center gap-3">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
+        {owner?.name?.[0]?.toUpperCase()}
+      </div>
+      <div>
+        <p className="text-sm font-semibold leading-tight">{owner?.name}</p>
+        <p className="text-xs text-slate-500">
+          {owner?.username ? `@${owner.username} · ` : ""}{timeAgo(createdAt)}
+        </p>
+      </div>
+    </div>
+  );
+
   return (
     <article className="card overflow-hidden transition hover:shadow-md">
-      {/* Header */}
       <div className="flex items-center justify-between p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
-            {owner?.name?.[0]?.toUpperCase()}
-          </div>
-          <div>
-            <p className="text-sm font-semibold leading-tight">{owner?.name}</p>
-            <p className="text-xs text-slate-500">
-              @{owner?.username} · {timeAgo(createdAt)}
-            </p>
-          </div>
-        </div>
+        {owner?.username ? (
+          <Link to={`/u/${owner.username}`} className="flex items-center gap-3">
+            {ownerInfo}
+          </Link>
+        ) : ownerInfo}
         <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[status]}`}>
           {status}
         </span>

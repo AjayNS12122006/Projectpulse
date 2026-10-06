@@ -7,7 +7,6 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // On app start, if a token exists, load the current user
   useEffect(() => {
     const token = localStorage.getItem("pp_token");
     if (!token) {
@@ -38,8 +37,10 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const updateUser = (data) => setUser((prev) => ({ ...prev, ...data }));
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

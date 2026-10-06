@@ -187,3 +187,27 @@ export const toggleLike = async (req, res, next) => {
     next(error);
   }
 };
+export const toggleFollowProject = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    const project = await Project.findById(id);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+
+    const following = project.followers.some((u) => u.equals(req.user._id));
+    const updated = await Project.findByIdAndUpdate(
+      id,
+      following
+        ? { $pull: { followers: req.user._id } }
+        : { $addToSet: { followers: req.user._id } },
+      { new: true }
+    );
+
+    res.json({ isFollowing: !following, followersCount: updated.followers.length });
+  } catch (error) {
+    next(error);
+  }
+};
