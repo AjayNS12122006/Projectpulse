@@ -1,35 +1,44 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Heart, MessageCircle, Users, UserPlus } from "lucide-react";
+import toast from "react-hot-toast";
+import { Heart, MessageCircle, Users, UserPlus, Bookmark } from "lucide-react";
+import api from "../services/api.js";
 import { timeAgo, statusStyles, gradientFor } from "../utils/helpers.js";
 
-export default function ProjectCard({ project }) {
+export default function ProjectCard({ project, onSaveChange }) {
   const {
     _id, name, description, image, technologies = [], status, owner,
     likesCount, commentsCount, followersCount, lookingForMembers, createdAt,
   } = project;
 
-  const ownerInfo = (
-    <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
-        {owner?.name?.[0]?.toUpperCase()}
-      </div>
-      <div>
-        <p className="text-sm font-semibold leading-tight">{owner?.name}</p>
-        <p className="text-xs text-slate-500">
-          {owner?.username ? `@${owner.username} · ` : ""}{timeAgo(createdAt)}
-        </p>
-      </div>
-    </div>
-  );
+  const [saved, setSaved] = useState(!!project.isSaved);
+
+  const toggleSave = async () => {
+    try {
+      const res = await api.post(`/projects/${_id}/save`);
+      setSaved(res.data.isSaved);
+      toast.success(res.data.isSaved ? "Saved" : "Removed from saved");
+      onSaveChange?.(_id, res.data.isSaved);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not save project");
+    }
+  };
 
   return (
     <article className="card overflow-hidden transition hover:shadow-md">
+      {/* Header */}
       <div className="flex items-center justify-between p-4">
-        {owner?.username ? (
-          <Link to={`/u/${owner.username}`} className="flex items-center gap-3">
-            {ownerInfo}
-          </Link>
-        ) : ownerInfo}
+        <Link to={`/u/${owner?.username}`} className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
+            {owner?.name?.[0]?.toUpperCase()}
+          </div>
+          <div>
+            <p className="text-sm font-semibold leading-tight">{owner?.name}</p>
+            <p className="text-xs text-slate-500">
+              @{owner?.username} · {timeAgo(createdAt)}
+            </p>
+          </div>
+        </Link>
         <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[status]}`}>
           {status}
         </span>
@@ -72,10 +81,17 @@ export default function ProjectCard({ project }) {
         </div>
 
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-          <div className="flex gap-5 text-sm text-slate-500">
+          <div className="flex items-center gap-5 text-sm text-slate-500">
             <span className="flex items-center gap-1.5"><Heart size={17} /> {likesCount}</span>
             <span className="flex items-center gap-1.5"><MessageCircle size={17} /> {commentsCount}</span>
             <span className="flex items-center gap-1.5"><Users size={17} /> {followersCount}</span>
+            <button
+              onClick={toggleSave}
+              title={saved ? "Remove from saved" : "Save project"}
+              className={`transition hover:text-indigo-600 ${saved ? "text-indigo-600" : ""}`}
+            >
+              <Bookmark size={17} fill={saved ? "currentColor" : "none"} />
+            </button>
           </div>
           <Link to={`/projects/${_id}`} className="text-sm font-semibold text-indigo-600 hover:underline">
             View project

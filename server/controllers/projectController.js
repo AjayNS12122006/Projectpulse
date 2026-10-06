@@ -1,3 +1,4 @@
+import SavedProject from "../models/SavedProject.js";
 import mongoose from "mongoose";
 import Project from "../models/Project.js";
 
@@ -13,7 +14,7 @@ const toArray = (value) => {
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Shapes a project for the client and adds per-user flags
-const format = (project, userId) => {
+export const format = (project, userId) => {
   const obj = project.toObject();
   obj.isLiked = userId ? project.likes.some((id) => id.equals(userId)) : false;
   obj.isFollowing = userId ? project.followers.some((id) => id.equals(userId)) : false;
@@ -86,8 +87,20 @@ export const listProjects = async (req, res, next) => {
       Project.countDocuments(filter),
     ]);
 
+    let savedSet = new Set();
+    if (req.user) {
+      const saved = await SavedProject.find({
+        user: req.user._id,
+        project: { $in: projects.map((p) => p._id) },
+      }).select("project");
+      savedSet = new Set(saved.map((s) => String(s.project)));
+    }
+
     res.json({
-      projects: projects.map((p) => format(p, req.user?._id)),
+      projects: projects.map((p) => ({
+        ...format(p, req.user?._id),
+        isSaved: savedSet.has(String(p._id)),
+      })),
       page,
       pages: Math.ceil(total / limit),
       total,
@@ -110,7 +123,11 @@ export const getProject = async (req, res, next) => {
 
     if (!project) return res.status(404).json({ message: "Project not found" });
 
-    res.json({ project: format(project, req.user?._id) });
+    const isSaved = req.user
+      ? !!(await SavedProject.exists({ user: req.user._id, project: project._id }))
+      : false;
+
+    res.json({ project: { ...format(project, req.user?._id), isSaved } });
   } catch (error) {
     next(error);
   }

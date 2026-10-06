@@ -11,6 +11,7 @@ import ComingSoon from "./pages/ComingSoon.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Search from "./pages/Search.jsx";
 import Explore from "./pages/Explore.jsx";
+import SavedProjects from "./pages/SavedProjects.jsx";
 
 const guard = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
 
@@ -30,7 +31,7 @@ export default function App() {
       {/* Not built yet */}
       <Route path="/explore" element={guard(<ComingSoon title="Explore" />)} />
       <Route path="/my-projects" element={guard(<ComingSoon title="My Projects" />)} />
-      <Route path="/saved" element={guard(<ComingSoon title="Saved Projects" />)} />
+            <Route path="/saved" element={guard(<SavedProjects />)} />
       <Route path="/teammates" element={guard(<ComingSoon title="Find Teammates" />)} />
       <Route path="/notifications" element={guard(<ComingSoon title="Notifications" />)} />
       <Route path="/settings" element={guard(<ComingSoon title="Settings" />)} />

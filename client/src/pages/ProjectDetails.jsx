@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft,
+  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft, Bookmark,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import Comment from "../components/Comment.jsx";
@@ -58,6 +58,15 @@ export default function ProjectDetails() {
       }));
     } catch (err) {
       toast.error(err.response?.data?.message || "Could not update follow");
+    }
+  };
+    const toggleSave = async () => {
+    try {
+      const res = await api.post(`/projects/${id}/save`);
+      setProject((p) => ({ ...p, isSaved: res.data.isSaved }));
+      toast.success(res.data.isSaved ? "Saved" : "Removed from saved");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not save project");
     }
   };
 
@@ -188,6 +197,13 @@ export default function ProjectDetails() {
               >
                 <Heart size={17} fill={project.isLiked ? "currentColor" : "none"} />
                 {project.likesCount}
+              </button>
+                            <button
+                onClick={toggleSave}
+                className={`btn-secondary ${project.isSaved ? "!border-indigo-200 !bg-indigo-50 !text-indigo-700" : ""}`}
+              >
+                <Bookmark size={17} fill={project.isSaved ? "currentColor" : "none"} />
+                {project.isSaved ? "Saved" : "Save"}
               </button>
               <button onClick={share} className="btn-secondary">
                 <Share2 size={17} /> Share
