@@ -161,3 +161,29 @@ export const deleteProject = async (req, res, next) => {
     next(error);
   }
 };
+export const toggleLike = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    const project = await Project.findById(id);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+
+    const liked = project.likes.some((u) => u.equals(req.user._id));
+
+    // $addToSet / $pull make duplicate likes impossible
+    const updated = await Project.findByIdAndUpdate(
+      id,
+      liked ? { $pull: { likes: req.user._id } } : { $addToSet: { likes: req.user._id } },
+      { new: true }
+    );
+    updated.likesCount = updated.likes.length;
+    await updated.save();
+
+    res.json({ isLiked: !liked, likesCount: updated.likesCount });
+  } catch (error) {
+    next(error);
+  }
+};

@@ -6,6 +6,7 @@ import {
   getProject,
   updateProject,
   deleteProject,
+  toggleLike,
 } from "../controllers/projectController.js";
 import { protect, optionalAuth } from "../middleware/auth.js";
 import validate from "../middleware/validate.js";
@@ -39,5 +40,6 @@ router.get("/:id", optionalAuth, getProject);
 router.post("/", protect, createRules, validate, createProject);
 router.put("/:id", protect, updateRules, validate, updateProject);
 router.delete("/:id", protect, deleteProject);
+router.post("/:id/like", protect, toggleLike);
 
 export default router;

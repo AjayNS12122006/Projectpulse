@@ -1,0 +1,276 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import toast from "react-hot-toast";
+import {
+  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, ArrowLeft,
+} from "lucide-react";
+import AppLayout from "../components/AppLayout.jsx";
+import Comment from "../components/Comment.jsx";
+import api from "../services/api.js";
+import { useAuth } from "../context/AuthContext.jsx";
+import { timeAgo, statusStyles, gradientFor } from "../utils/helpers.js";
+
+const Chip = ({ children }) => (
+  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+    {children}
+  </span>
+);
+
+export default function ProjectDetails() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const [project, setProject] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [text, setText] = useState("");
+  const [posting, setPosting] = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    Promise.all([api.get(`/projects/${id}`), api.get(`/projects/${id}/comments`)])
+      .then(([p, c]) => {
+        setProject(p.data.project);
+        setComments(c.data.comments);
+      })
+      .catch((err) => {
+        if (err.response?.status === 404) setNotFound(true);
+        else toast.error("Could not load project");
+      })
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  const toggleLike = async () => {
+    try {
+      const res = await api.post(`/projects/${id}/like`);
+      setProject((p) => ({ ...p, isLiked: res.data.isLiked, likesCount: res.data.likesCount }));
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not update like");
+    }
+  };
+
+  const share = async () => {
+    await navigator.clipboard.writeText(window.location.href);
+    toast.success("Link copied");
+  };
+
+  const addComment = async (content, parentComment = null) => {
+    try {
+      const res = await api.post(`/projects/${id}/comments`, { content, parentComment });
+      setComments((prev) => [...prev, res.data.comment]);
+      setProject((p) => ({ ...p, commentsCount: p.commentsCount + 1 }));
+      return true;
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not post comment");
+      return false;
+    }
+  };
+
+  const submitComment = async (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setPosting(true);
+    const ok = await addComment(text.trim());
+    setPosting(false);
+    if (ok) setText("");
+  };
+
+  const deleteComment = async (commentId) => {
+    try {
+      const res = await api.delete(`/comments/${commentId}`);
+      setComments((prev) =>
+        prev.filter((c) => c._id !== commentId && c.parentComment !== commentId)
+      );
+      setProject((p) => ({ ...p, commentsCount: p.commentsCount - res.data.removed }));
+      toast.success("Comment deleted");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not delete comment");
+    }
+  };
+
+  const likeComment = async (commentId) => {
+    try {
+      const res = await api.post(`/comments/${commentId}/like`);
+      setComments((prev) =>
+        prev.map((c) =>
+          c._id === commentId ? { ...c, isLiked: res.data.isLiked, likesCount: res.data.likesCount } : c
+        )
+      );
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not like comment");
+    }
+  };
+
+  if (loading) {
+    return (
+      <AppLayout>
+        <div className="card h-96 animate-pulse bg-slate-100" />
+      </AppLayout>
+    );
+  }
+
+  if (notFound || !project) {
+    return (
+      <AppLayout>
+        <div className="card p-10 text-center">
+          <h1 className="text-lg font-semibold">Project not found</h1>
+          <Link to="/home" className="btn-primary mt-5">Back to feed</Link>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  const topLevel = comments.filter((c) => !c.parentComment);
+  const repliesOf = (cid) => comments.filter((c) => c.parentComment === cid);
+
+  return (
+    <AppLayout>
+      <Link to="/home" className="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900">
+        <ArrowLeft size={16} /> Back to feed
+      </Link>
+
+      <div className="card overflow-hidden">
+        {project.image ? (
+          <img src={project.image} alt={project.name} className="h-72 w-full object-cover" />
+        ) : (
+          <div className={`flex h-72 items-center justify-center bg-gradient-to-br ${gradientFor(project.name)}`}>
+            <span className="text-8xl font-bold text-white/80">{project.name?.[0]?.toUpperCase()}</span>
+          </div>
+        )}
+
+        <div className="p-6 md:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
+                <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyles[project.status]}`}>
+                  {project.status}
+                </span>
+              </div>
+              <p className="mt-2 text-sm text-slate-500">
+                by <span className="font-semibold text-slate-700">{project.owner?.name}</span>{" "}
+                (@{project.owner?.username}) · {timeAgo(project.createdAt)} · {project.category}
+              </p>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                onClick={toggleLike}
+                className={`btn-secondary ${project.isLiked ? "!border-rose-200 !bg-rose-50 !text-rose-600" : ""}`}
+              >
+                <Heart size={17} fill={project.isLiked ? "currentColor" : "none"} />
+                {project.likesCount}
+              </button>
+              <button onClick={share} className="btn-secondary">
+                <Share2 size={17} /> Share
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-5 text-sm text-slate-500">
+            <span className="flex items-center gap-1.5"><MessageCircle size={16} /> {project.commentsCount} comments</span>
+            <span className="flex items-center gap-1.5"><Users size={16} /> {project.followersCount} followers</span>
+            <span className="flex items-center gap-1.5"><Eye size={16} /> {project.views} views</span>
+          </div>
+
+          {(project.githubUrl || project.demoUrl) && (
+            <div className="mt-5 flex flex-wrap gap-3">
+              {project.githubUrl && (
+                <a href={project.githubUrl} target="_blank" rel="noreferrer" className="btn-secondary">
+                  <Code2 size={17} /> GitHub
+                </a>
+              )}
+              {project.demoUrl && (
+                <a href={project.demoUrl} target="_blank" rel="noreferrer" className="btn-secondary">
+                  <ExternalLink size={17} /> Live demo
+                </a>
+              )}
+            </div>
+          )}
+
+          <hr className="my-6 border-slate-100" />
+
+          <h2 className="text-lg font-semibold">About</h2>
+          <p className="mt-2 text-slate-600">{project.description}</p>
+          {project.details && (
+            <p className="mt-3 whitespace-pre-wrap text-slate-600">{project.details}</p>
+          )}
+
+          {project.technologies?.length > 0 && (
+            <>
+              <h2 className="mt-6 text-lg font-semibold">Technologies</h2>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {project.technologies.map((t) => <Chip key={t}>{t}</Chip>)}
+              </div>
+            </>
+          )}
+
+          {project.lookingForMembers && (
+            <div className="mt-6 rounded-xl border border-indigo-100 bg-indigo-50 p-4">
+              <p className="flex items-center gap-2 font-semibold text-indigo-800">
+                <UserPlus size={18} /> Looking for teammates (team size {project.teamSize})
+              </p>
+              {project.requiredSkills?.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {project.requiredSkills.map((s) => <Chip key={s}>{s}</Chip>)}
+                </div>
+              )}
+              <p className="mt-2 text-xs text-indigo-600">Join requests arrive in a later step.</p>
+            </div>
+          )}
+
+          <h2 className="mt-6 text-lg font-semibold">Team</h2>
+          <div className="mt-3 flex flex-wrap gap-3">
+            {project.teamMembers?.map((m) => (
+              <div key={m._id} className="flex items-center gap-2 rounded-full bg-slate-50 py-1 pl-1 pr-4 ring-1 ring-slate-200">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">
+                  {m.name?.[0]?.toUpperCase()}
+                </div>
+                <span className="text-sm font-medium">{m.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Discussion */}
+      <section className="card mt-6 p-6 md:p-8">
+        <h2 className="text-lg font-semibold">Discussion ({project.commentsCount})</h2>
+
+        <form onSubmit={submitComment} className="mt-4 flex gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
+            {user?.name?.[0]?.toUpperCase()}
+          </div>
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Share feedback or ask a question..."
+            maxLength={1000}
+            className="input"
+          />
+          <button disabled={posting || !text.trim()} className="btn-primary">
+            Post
+          </button>
+        </form>
+
+        <div className="mt-6 space-y-6">
+          {topLevel.length === 0 ? (
+            <p className="text-sm text-slate-500">No comments yet. Start the conversation.</p>
+          ) : (
+            topLevel.map((c) => (
+              <Comment
+                key={c._id}
+                comment={c}
+                replies={repliesOf(c._id)}
+                currentUser={user}
+                onReply={addComment}
+                onDelete={deleteComment}
+                onLike={likeComment}
+              />
+            ))
+          )}
+        </div>
+      </section>
+    </AppLayout>
+  );
+}

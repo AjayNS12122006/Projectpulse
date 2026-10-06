@@ -5,6 +5,7 @@ import Register from "./pages/Register.jsx";
 import Home from "./pages/Home.jsx";
 import CreateProject from "./pages/CreateProject.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import ProjectDetails from "./pages/ProjectDetails.jsx";
 
 export default function App() {
   return (
@@ -28,6 +29,15 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+      <Route
+  path="/projects/:id"
+  element={
+    <ProtectedRoute>
+      <ProjectDetails />
+    </ProtectedRoute>
+  }
+/>
     </Routes>
+    
   );
 }

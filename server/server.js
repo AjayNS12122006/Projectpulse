@@ -1,3 +1,4 @@
+import commentRoutes from "./routes/commentRoutes.js";
 import express from "express";
 import cors from "cors";
 import morgan from "morgan";
@@ -21,6 +22,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
+app.use("/api", commentRoutes);
 
 // 404 handler
 app.use((req, res) => {
