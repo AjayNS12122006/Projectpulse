@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { UserPlus, Users, Heart, MessageCircle, Check, X, Bell, CornerDownRight } from "lucide-react";
+import {
+  UserPlus, Users, Heart, MessageCircle, Check, X, Bell, CornerDownRight, Mail,
+} from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import api from "../services/api.js";
 import { timeAgo } from "../utils/helpers.js";
@@ -15,6 +17,9 @@ const icons = {
   join_request: { icon: UserPlus, color: "bg-amber-50 text-amber-600" },
   join_accepted: { icon: Check, color: "bg-emerald-50 text-emerald-600" },
   join_rejected: { icon: X, color: "bg-slate-100 text-slate-600" },
+  invite: { icon: Mail, color: "bg-violet-50 text-violet-600" },
+  invite_accepted: { icon: Check, color: "bg-emerald-50 text-emerald-600" },
+  invite_declined: { icon: X, color: "bg-slate-100 text-slate-600" },
 };
 
 const refreshBell = () => window.dispatchEvent(new Event("pp-notifications"));
@@ -22,12 +27,15 @@ const refreshBell = () => window.dispatchEvent(new Event("pp-notifications"));
 export default function Notifications() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
+  const [invites, setInvites] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api
-      .get("/notifications")
-      .then((res) => setItems(res.data.notifications))
+    Promise.all([api.get("/notifications"), api.get("/invites")])
+      .then(([n, i]) => {
+        setItems(n.data.notifications);
+        setInvites(i.data.invites);
+      })
       .catch(() => toast.error("Could not load notifications"))
       .finally(() => setLoading(false));
   }, []);
@@ -51,6 +59,21 @@ export default function Notifications() {
     }
   };
 
+  const answerInvite = async (invite, status) => {
+    try {
+      const res = await api.put(`/invites/${invite._id}`, { status });
+      setInvites((prev) => prev.filter((i) => i._id !== invite._id));
+      if (status === "accepted") {
+        toast.success("You joined the team");
+        navigate(`/projects/${res.data.projectId}`);
+      } else {
+        toast.success("Invite declined");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not answer invite");
+    }
+  };
+
   const hasUnread = items.some((n) => !n.read);
 
   return (
@@ -59,12 +82,46 @@ export default function Notifications() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Notifications</h1>
-            <p className="mt-1 text-slate-500">Followers, likes, comments and join requests.</p>
+            <p className="mt-1 text-slate-500">Followers, likes, comments, requests and invites.</p>
           </div>
           {hasUnread && (
             <button onClick={markAll} className="btn-secondary">Mark all as read</button>
           )}
         </div>
+
+        {invites.length > 0 && (
+          <div className="mt-6">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900">
+              Team invites ({invites.length})
+            </h2>
+            <div className="space-y-3">
+              {invites.map((i) => (
+                <div key={i._id} className="card border-violet-200 bg-violet-50/50 p-4">
+                  <p className="text-sm text-slate-700">
+                    <Link to={`/u/${i.inviter?.username}`} className="font-semibold text-slate-900 hover:text-indigo-600">
+                      {i.inviter?.name}
+                    </Link>{" "}
+                    invited you to join{" "}
+                    <Link to={`/projects/${i.project?._id}`} className="font-semibold text-indigo-600 hover:underline">
+                      {i.project?.name}
+                    </Link>
+                  </p>
+                  {i.project?.description && (
+                    <p className="mt-1 text-sm text-slate-500">{i.project.description}</p>
+                  )}
+                  <div className="mt-3 flex gap-2">
+                    <button onClick={() => answerInvite(i, "accepted")} className="btn-primary !px-4 !py-1.5">
+                      <Check size={15} /> Accept
+                    </button>
+                    <button onClick={() => answerInvite(i, "declined")} className="btn-secondary !px-4 !py-1.5">
+                      <X size={15} /> Decline
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="card mt-6 divide-y divide-slate-100 overflow-hidden">
           {loading ? (

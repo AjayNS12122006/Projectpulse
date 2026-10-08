@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { UserPlus } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import UserCard from "../components/UserCard.jsx";
+import InviteModal from "../components/InviteModal.jsx";
 import api from "../services/api.js";
 
 export default function FindTeammates() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ skill: "", college: "", experience: "" });
+  const [inviting, setInviting] = useState(null);
 
   const handleChange = (e) => setFilters({ ...filters, [e.target.name]: e.target.value });
 
@@ -69,9 +72,18 @@ export default function FindTeammates() {
             No developers match these filters.
           </div>
         ) : (
-          users.map((u) => <UserCard key={u._id} user={u} />)
+          users.map((u) => (
+            <div key={u._id} className="flex flex-col gap-2">
+              <UserCard user={u} />
+              <button onClick={() => setInviting(u)} className="btn-secondary !py-2">
+                <UserPlus size={16} /> Invite to project
+              </button>
+            </div>
+          ))
         )}
       </div>
+
+      {inviting && <InviteModal person={inviting} onClose={() => setInviting(null)} />}
     </AppLayout>
   );
 }
