@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Comment from "../models/Comment.js";
 import Project from "../models/Project.js";
+import { notify } from "../utils/notify.js";
 
 const USER_FIELDS = "name username profileImage";
 
@@ -42,6 +43,7 @@ export const addComment = async (req, res, next) => {
 
     // Replies are one level deep: a reply to a reply attaches to the top comment
     let parentId = null;
+    let parentAuthor = null;
     if (parentComment) {
       if (!mongoose.isValidObjectId(parentComment)) {
         return res.status(400).json({ message: "Invalid parent comment" });
@@ -49,6 +51,7 @@ export const addComment = async (req, res, next) => {
       const parent = await Comment.findOne({ _id: parentComment, project: id });
       if (!parent) return res.status(404).json({ message: "Parent comment not found" });
       parentId = parent.parentComment || parent._id;
+      parentAuthor = parent.user;
     }
 
     const comment = await Comment.create({
@@ -59,6 +62,27 @@ export const addComment = async (req, res, next) => {
     });
     await Project.findByIdAndUpdate(id, { $inc: { commentsCount: 1 } });
     await comment.populate("user", USER_FIELDS);
+          // Tell the person being replied to
+    if (parentAuthor) {
+      await notify({
+        recipient: parentAuthor,
+        sender: req.user._id,
+        type: "reply",
+        project: project._id,
+        message: `replied to your comment on "${project.name}"`,
+      });
+    }
+
+    // Tell the owner, unless they already got the reply notification
+    if (!parentAuthor || String(parentAuthor) !== String(project.owner)) {
+      await notify({
+        recipient: project.owner,
+        sender: req.user._id,
+        type: "comment",
+        project: project._id,
+        message: `commented on your project "${project.name}"`,
+      });
+    }
 
     res.status(201).json({ comment: format(comment, req.user._id) });
   } catch (error) {

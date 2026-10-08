@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import JoinRequest from "../models/JoinRequest.js";
 import Project from "../models/Project.js";
+import { notify } from "../utils/notify.js";
 
 const USER_FIELDS = "name username profileImage college skills";
 
@@ -49,6 +50,13 @@ export const createJoinRequest = async (req, res, next) => {
     } else {
       request = await JoinRequest.create({ ...data, project: id, user: req.user._id });
     }
+        await notify({
+      recipient: project.owner,
+      sender: req.user._id,
+      type: "join_request",
+      project: project._id,
+      message: `requested to join your project "${project.name}"`,
+    });
 
     res.status(201).json({ request: { _id: request._id, status: request.status } });
   } catch (error) {
@@ -121,6 +129,16 @@ export const updateRequest = async (req, res, next) => {
       // $addToSet prevents duplicate members
       await Project.findByIdAndUpdate(project._id, { $addToSet: { teamMembers: request.user } });
     }
+        await notify({
+      recipient: request.user,
+      sender: req.user._id,
+      type: request.status === "accepted" ? "join_accepted" : "join_rejected",
+      project: project._id,
+      message:
+        request.status === "accepted"
+          ? `accepted your request to join "${project.name}"`
+          : `declined your request to join "${project.name}"`,
+    });
 
     await request.populate("user", USER_FIELDS);
     res.json({

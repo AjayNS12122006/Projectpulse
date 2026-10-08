@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import User from "../models/User.js";
 import Project from "../models/Project.js";
 import { userResponse } from "./authController.js";
+import { notify } from "../utils/notify.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -125,6 +126,12 @@ export const followUser = async (req, res, next) => {
     if (!target) return res.status(404).json({ message: "User not found" });
 
     await User.findByIdAndUpdate(req.user._id, { $addToSet: { following: id } });
+        await notify({
+      recipient: id,
+      sender: req.user._id,
+      type: "follow_user",
+      message: "started following you",
+    });
     res.json({ isFollowing: true, followersCount: target.followers.length });
   } catch (error) {
     next(error);

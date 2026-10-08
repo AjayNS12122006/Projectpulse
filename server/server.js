@@ -9,7 +9,7 @@ import projectRoutes from "./routes/projectRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import savedRoutes from "./routes/savedRoutes.js";
 import joinRoutes from "./routes/joinRoutes.js";
-
+import notificationRoutes from "./routes/notificationRoutes.js";
 dotenv.config();
 connectDB();
 
@@ -29,6 +29,7 @@ app.use("/api/projects", projectRoutes);
 app.use("/api", commentRoutes);
 app.use("/api", savedRoutes);
 app.use("/api", joinRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // 404 handler
 app.use((req, res) => {

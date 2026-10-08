@@ -1,6 +1,7 @@
 import SavedProject from "../models/SavedProject.js";
 import mongoose from "mongoose";
 import Project from "../models/Project.js";
+import { notify } from "../utils/notify.js";
 
 const OWNER_FIELDS = "name username profileImage college";
 
@@ -198,6 +199,15 @@ export const toggleLike = async (req, res, next) => {
     );
     updated.likesCount = updated.likes.length;
     await updated.save();
+        if (!liked) {
+      await notify({
+        recipient: project.owner,
+        sender: req.user._id,
+        type: "like",
+        project: project._id,
+        message: `liked your project "${project.name}"`,
+      });
+    }
 
     res.json({ isLiked: !liked, likesCount: updated.likesCount });
   } catch (error) {
@@ -222,6 +232,15 @@ export const toggleFollowProject = async (req, res, next) => {
         : { $addToSet: { followers: req.user._id } },
       { new: true }
     );
+        if (!following) {
+      await notify({
+        recipient: project.owner,
+        sender: req.user._id,
+        type: "follow_project",
+        project: project._id,
+        message: `started following your project "${project.name}"`,
+      });
+    }
 
     res.json({ isFollowing: !following, followersCount: updated.followers.length });
   } catch (error) {
