@@ -19,6 +19,7 @@ const updateRules = [
   body("linkedin").optional({ values: "falsy" }).isURL().withMessage("LinkedIn URL is not valid"),
   body("portfolio").optional({ values: "falsy" }).isURL().withMessage("Portfolio URL is not valid"),
   body("profileImage").optional({ values: "falsy" }).isURL().withMessage("Image URL is not valid"),
+  body("experience").optional({ values: "falsy" }).isIn(["Beginner", "Intermediate", "Advanced"]).withMessage("Invalid experience level"),
 ];
 
 router.get("/", optionalAuth, listUsers);

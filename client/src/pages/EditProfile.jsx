@@ -27,6 +27,7 @@ export default function EditProfile() {
     linkedin: user.linkedin || "",
     portfolio: user.portfolio || "",
     profileImage: user.profileImage || "",
+    experience: user.experience || "",
   });
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -69,6 +70,14 @@ export default function EditProfile() {
               <input name="location" value={form.location} onChange={handleChange} placeholder="Neyveli, Tamil Nadu" className="input" />
             </Field>
           </div>
+                    <Field label="Experience level">
+            <select name="experience" value={form.experience} onChange={handleChange} className="input">
+              <option value="">Not specified</option>
+              <option>Beginner</option>
+              <option>Intermediate</option>
+              <option>Advanced</option>
+            </select>
+          </Field>
 
           <Field label="Skills" hint="Separate with commas">
             <input name="skills" value={form.skills} onChange={handleChange} placeholder="Java, React, Node.js, MongoDB" className="input" />

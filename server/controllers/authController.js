@@ -14,6 +14,7 @@ export const userResponse = (user) => ({
   github: user.github,
   linkedin: user.linkedin,
   portfolio: user.portfolio,
+    experience: user.experience,
   followers: user.followers,
   following: user.following,
   createdAt: user.createdAt,

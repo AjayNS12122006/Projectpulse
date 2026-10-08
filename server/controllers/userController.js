@@ -24,6 +24,7 @@ const publicProfile = (user, viewerId) => ({
   github: user.github,
   linkedin: user.linkedin,
   portfolio: user.portfolio,
+  experience: user.experience,
   createdAt: user.createdAt,
   followersCount: user.followers.length,
   followingCount: user.following.length,
@@ -33,7 +34,7 @@ const publicProfile = (user, viewerId) => ({
 
 export const listUsers = async (req, res, next) => {
   try {
-    const { q, skill, college } = req.query;
+        const { q, skill, college, experience, excludeMe } = req.query;
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(parseInt(req.query.limit) || 12, 30);
 
@@ -44,6 +45,8 @@ export const listUsers = async (req, res, next) => {
     }
     if (skill) filter.skills = new RegExp(escapeRegex(skill.trim()), "i");
     if (college) filter.college = new RegExp(escapeRegex(college.trim()), "i");
+    if (experience) filter.experience = experience;
+    if (excludeMe === "true" && req.user) filter._id = { $ne: req.user._id };
 
     const [users, total] = await Promise.all([
       User.find(filter)
@@ -89,7 +92,7 @@ export const updateUser = async (req, res, next) => {
     }
 
     const fields = {};
-    ["name", "bio", "college", "location", "github", "linkedin", "portfolio", "profileImage"].forEach(
+    ["name", "bio", "college", "location", "github", "linkedin", "portfolio", "profileImage","experience"].forEach(
       (key) => {
         if (req.body[key] !== undefined) fields[key] = req.body[key];
       }

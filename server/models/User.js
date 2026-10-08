@@ -27,6 +27,7 @@ const userSchema = new mongoose.Schema(
     github: { type: String, default: "" },
     linkedin: { type: String, default: "" },
     portfolio: { type: String, default: "" },
+    experience: { type: String, enum: ["", "Beginner", "Intermediate", "Advanced"], default: "" },
     followers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     following: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   },

@@ -9,6 +9,7 @@ import Comment from "../components/Comment.jsx";
 import api from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { timeAgo, statusStyles, gradientFor } from "../utils/helpers.js";
+import JoinSection from "../components/JoinSection.jsx";
 
 const Chip = ({ children }) => (
   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
@@ -259,7 +260,13 @@ export default function ProjectDetails() {
                   {project.requiredSkills.map((s) => <Chip key={s}>{s}</Chip>)}
                 </div>
               )}
-              <p className="mt-2 text-xs text-indigo-600">Join requests arrive in a later step.</p>
+                            <JoinSection
+                project={project}
+                user={user}
+                onMemberAdded={(m) =>
+                  setProject((p) => ({ ...p, teamMembers: [...p.teamMembers, m] }))
+                }
+              />
             </div>
           )}
 

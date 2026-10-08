@@ -11,7 +11,14 @@ export default function UserCard({ user }) {
         {user.name?.[0]?.toUpperCase()}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{user.name}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate font-semibold">{user.name}</p>
+          {user.experience && (
+            <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+              {user.experience}
+            </span>
+          )}
+        </div>
         <p className="truncate text-sm text-slate-500">@{user.username}</p>
         {user.bio && <p className="mt-1 line-clamp-2 text-sm text-slate-600">{user.bio}</p>}
         {user.college && (
