@@ -55,7 +55,7 @@ export const createProject = async (req, res, next) => {
 
 export const listProjects = async (req, res, next) => {
   try {
-    const { sort = "latest", category, status, q, owner, lookingForMembers } = req.query;
+       const { sort = "latest", category, status, q, owner, member, lookingForMembers } = req.query;
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(parseInt(req.query.limit) || 10, 30);
 
@@ -63,6 +63,7 @@ export const listProjects = async (req, res, next) => {
     if (category) filter.category = category;
     if (status) filter.status = status;
     if (owner && mongoose.isValidObjectId(owner)) filter.owner = owner;
+    if (member && mongoose.isValidObjectId(member)) filter.teamMembers = member;
     if (lookingForMembers === "true") filter.lookingForMembers = true;
     if (q) {
       const regex = new RegExp(escapeRegex(q.trim()), "i");

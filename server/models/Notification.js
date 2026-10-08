@@ -9,6 +9,9 @@ export const NOTIFICATION_TYPES = [
   "join_request",
   "join_accepted",
   "join_rejected",
+  "invite",
+  "invite_accepted",
+  "invite_declined",
 ];
 
 const notificationSchema = new mongoose.Schema(
