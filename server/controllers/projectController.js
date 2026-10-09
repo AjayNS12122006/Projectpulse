@@ -2,6 +2,7 @@ import SavedProject from "../models/SavedProject.js";
 import mongoose from "mongoose";
 import Project from "../models/Project.js";
 import { notify } from "../utils/notify.js";
+import ProjectView from "../models/ProjectView.js";
 
 const OWNER_FIELDS = "name username profileImage college";
 
@@ -122,6 +123,11 @@ export const getProject = async (req, res, next) => {
     const project = await Project.findByIdAndUpdate(id, { $inc: { views: 1 } }, { new: true })
       .populate("owner", OWNER_FIELDS)
       .populate("teamMembers", OWNER_FIELDS);
+          await ProjectView.updateOne(
+      { project: project._id, date: new Date().toISOString().slice(0, 10) },
+      { $inc: { count: 1 } },
+      { upsert: true }
+    );
 
     if (!project) return res.status(404).json({ message: "Project not found" });
 

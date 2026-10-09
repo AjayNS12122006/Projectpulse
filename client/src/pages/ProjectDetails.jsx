@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft, Bookmark,
+  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft, Bookmark, BarChart3,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import Comment from "../components/Comment.jsx";
@@ -185,6 +185,11 @@ export default function ProjectDetails() {
             </div>
 
                       <div className="flex gap-2">
+                                      {project.owner?._id === user?._id && (
+                <Link to={`/projects/${id}/dashboard`} className="btn-secondary">
+                  <BarChart3 size={17} /> Analytics
+                </Link>
+              )}
               {project.owner?._id !== user?._id && (
                 <button
                   onClick={toggleFollow}
