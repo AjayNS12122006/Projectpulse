@@ -13,6 +13,10 @@ export const NOTIFICATION_TYPES = [
   "invite_accepted",
   "invite_declined",
   "project_update",
+  "suggestion",
+   "suggestion_vote",
+  "suggestion_status",
+
 ];
 
 const notificationSchema = new mongoose.Schema(

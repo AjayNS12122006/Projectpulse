@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   UserPlus, Users, Heart, MessageCircle, Check, X, Bell, CornerDownRight, Mail, Rocket,
+  Lightbulb, ChevronUp,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import api from "../services/api.js";
@@ -21,6 +22,9 @@ const icons = {
   invite_accepted: { icon: Check, color: "bg-emerald-50 text-emerald-600" },
   invite_declined: { icon: X, color: "bg-slate-100 text-slate-600" },
   project_update: { icon: Rocket, color: "bg-indigo-50 text-indigo-600" },
+    suggestion: { icon: Lightbulb, color: "bg-amber-50 text-amber-600" },
+  suggestion_vote: { icon: ChevronUp, color: "bg-indigo-50 text-indigo-600" },
+  suggestion_status: { icon: Lightbulb, color: "bg-emerald-50 text-emerald-600" },
 };
 
 const refreshBell = () => window.dispatchEvent(new Event("pp-notifications"));

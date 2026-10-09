@@ -11,6 +11,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { timeAgo, statusStyles, gradientFor } from "../utils/helpers.js";
 import JoinSection from "../components/JoinSection.jsx";
 import ProjectUpdates from "../components/ProjectUpdates.jsx";
+import ProjectSuggestions from "../components/ProjectSuggestions.jsx";
 
 const Chip = ({ children }) => (
   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
@@ -289,6 +290,7 @@ export default function ProjectDetails() {
         </div>
       </div>
             <ProjectUpdates project={project} user={user} />
+             <ProjectSuggestions project={project} user={user} />
 
       {/* Discussion */}
       <section className="card mt-6 p-6 md:p-8">
