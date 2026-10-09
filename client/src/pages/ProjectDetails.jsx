@@ -12,6 +12,7 @@ import { timeAgo, statusStyles, gradientFor } from "../utils/helpers.js";
 import JoinSection from "../components/JoinSection.jsx";
 import ProjectUpdates from "../components/ProjectUpdates.jsx";
 import ProjectSuggestions from "../components/ProjectSuggestions.jsx";
+import GitHubCard from "../components/GitHubCard.jsx";
 
 const Chip = ({ children }) => (
   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
@@ -239,6 +240,7 @@ export default function ProjectDetails() {
               )}
             </div>
           )}
+                    {project.githubUrl && <GitHubCard projectId={project._id} />}
 
           <hr className="my-6 border-slate-100" />
 

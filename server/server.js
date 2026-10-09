@@ -14,6 +14,7 @@ import inviteRoutes from "./routes/inviteRoutes.js";
 import updateRoutes from "./routes/updateRoutes.js";
 import suggestionRoutes from "./routes/suggestionRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
+import githubRoutes from "./routes/githubRoutes.js";
 dotenv.config();
 connectDB();
 
@@ -38,6 +39,7 @@ app.use("/api", updateRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api", suggestionRoutes);
 app.use("/api", analyticsRoutes);
+app.use("/api", githubRoutes);
 
 // 404 handler
 app.use((req, res) => {
