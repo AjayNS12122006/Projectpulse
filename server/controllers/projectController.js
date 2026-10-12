@@ -3,6 +3,12 @@ import mongoose from "mongoose";
 import Project from "../models/Project.js";
 import { notify } from "../utils/notify.js";
 import ProjectView from "../models/ProjectView.js";
+import Comment from "../models/Comment.js";
+import ProjectUpdate from "../models/ProjectUpdate.js";
+import Suggestion from "../models/Suggestion.js";
+import JoinRequest from "../models/JoinRequest.js";
+import Invite from "../models/Invite.js";
+import Notification from "../models/Notification.js";
 
 const OWNER_FIELDS = "name username profileImage college";
 
@@ -180,6 +186,16 @@ export const deleteProject = async (req, res, next) => {
       return res.status(403).json({ message: "You can only delete your own projects" });
     }
 
+        await Promise.all([
+      Comment.deleteMany({ project: id }),
+      ProjectUpdate.deleteMany({ project: id }),
+      Suggestion.deleteMany({ project: id }),
+      JoinRequest.deleteMany({ project: id }),
+      Invite.deleteMany({ project: id }),
+      SavedProject.deleteMany({ project: id }),
+      ProjectView.deleteMany({ project: id }),
+      Notification.deleteMany({ project: id }),
+    ]);
     await project.deleteOne();
     res.json({ message: "Project deleted" });
   } catch (error) {

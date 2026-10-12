@@ -70,3 +70,19 @@ export const login = async (req, res, next) => {
 export const getMe = async (req, res) => {
   res.json({ user: userResponse(req.user) });
 };
+export const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const user = await User.findById(req.user._id).select("+password");
+
+    if (!(await user.matchPassword(currentPassword))) {
+      return res.status(400).json({ message: "Current password is incorrect" });
+    }
+
+    user.password = newPassword; // hashed by the pre-save hook
+    await user.save();
+    res.json({ message: "Password updated" });
+  } catch (error) {
+    next(error);
+  }
+};

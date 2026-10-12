@@ -16,6 +16,8 @@ import FindTeammates from "./pages/FindTeammates.jsx";
 import Notifications from "./pages/Notifications.jsx";
 import MyProjects from "./pages/MyProjects.jsx";
 import ProjectDashboard from "./pages/ProjectDashboard.jsx";
+import EditProject from "./pages/EditProject.jsx";
+import Settings from "./pages/Settings.jsx";
 
 const guard = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
 
@@ -32,13 +34,14 @@ export default function App() {
       <Route path="/profile/edit" element={guard(<EditProfile />)} />
             <Route path="/search" element={guard(<Search />)} />
                  <Route path="/explore" element={guard(<Explore />)} />
+                       <Route path="/projects/:id/edit" element={guard(<EditProject />)} />
       {/* Not built yet */}
       <Route path="/explore" element={guard(<ComingSoon title="Explore" />)} />
       <Route path="/my-projects" element={guard(<MyProjects />)} />
       <Route path="/saved" element={guard(<SavedProjects />)} />
       <Route path="/teammates" element={guard(<FindTeammates />)} />
       <Route path="/notifications" element={guard(<Notifications />)} />
-      <Route path="/settings" element={guard(<ComingSoon title="Settings" />)} />
+      <Route path="/settings" element={guard(<Settings />)} />
       <Route path="/projects/:id/dashboard" element={guard(<ProjectDashboard />)} />
 
       {/* Any unknown address */}
