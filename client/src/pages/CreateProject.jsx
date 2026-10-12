@@ -69,8 +69,8 @@ export default function CreateProject() {
             <textarea name="details" value={form.details} onChange={handleChange} rows={5} placeholder="Explain the problem, the solution, and the plan" className="input" />
           </Field>
 
-          <Field label="Cover image URL" hint="Optional. Paste a link to an image. Uploads come later.">
-            <input name="image" value={form.image} onChange={handleChange} placeholder="https://..." className="input" />
+                   <Field label="Cover image" hint="Optional. JPG or PNG, up to 5 MB.">
+            <ImageUpload value={form.image} onChange={(url) => setForm({ ...form, image: url })} />
           </Field>
 
           <div className="grid gap-5 sm:grid-cols-2">

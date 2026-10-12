@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import AppLayout from "../components/AppLayout.jsx";
 import api from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
-
+import ImageUpload from "../components/ImageUpload.jsx";
 const Field = ({ label, hint, children }) => (
   <div>
     <label className="mb-1.5 block text-sm font-medium text-slate-700">{label}</label>
@@ -83,8 +83,8 @@ export default function EditProfile() {
             <input name="skills" value={form.skills} onChange={handleChange} placeholder="Java, React, Node.js, MongoDB" className="input" />
           </Field>
 
-          <Field label="Profile image URL" hint="Optional. Uploads come later.">
-            <input name="profileImage" value={form.profileImage} onChange={handleChange} placeholder="https://..." className="input" />
+                   <Field label="Profile picture" hint="Optional. Up to 5 MB.">
+            <ImageUpload round value={form.profileImage} onChange={(url) => setForm({ ...form, profileImage: url })} />
           </Field>
 
           <div className="grid gap-5 sm:grid-cols-3">

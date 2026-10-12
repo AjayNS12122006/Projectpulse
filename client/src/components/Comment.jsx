@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { Heart, Trash2, CornerDownRight } from "lucide-react";
 import { timeAgo } from "../utils/helpers.js";
+import Avatar from "./Avatar.jsx";
 
 function Row({ comment, currentUser, onLike, onDelete, onReplyClick, canReply }) {
   const mine = currentUser?._id === comment.user?._id;
 
   return (
     <div className="flex gap-3">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
-        {comment.user?.name?.[0]?.toUpperCase()}
-      </div>
+      <Avatar user={comment.user} size="h-9 w-9" />
       <div className="min-w-0 flex-1">
         <p className="text-sm">
           <span className="font-semibold">{comment.user?.name}</span>{" "}

@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import Logo from "./Logo.jsx";
+import Avatar from "./Avatar.jsx";
 
 const links = [
   { to: "/home", label: "Home", icon: Home },
@@ -61,9 +62,7 @@ export default function Sidebar() {
             to={`/u/${user?.username || user?._id}`}
             className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 hover:bg-slate-50"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
-              {user?.name?.[0]?.toUpperCase()}
-            </div>
+            <Avatar user={user} size="h-9 w-9" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{user?.name}</p>
               <p className="truncate text-xs text-slate-500">@{user?.username}</p>

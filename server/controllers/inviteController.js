@@ -63,7 +63,7 @@ export const listInvites = async (req, res, next) => {
     const invites = await Invite.find({ invitee: req.user._id, status: "pending" })
       .sort({ createdAt: -1 })
       .populate("project", "name description")
-      .populate("inviter", "name username");
+      .populate("inviter", "name username profileImage");
 
     res.json({ invites: invites.filter((i) => i.project) });
   } catch (error) {

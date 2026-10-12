@@ -13,6 +13,7 @@ import JoinSection from "../components/JoinSection.jsx";
 import ProjectUpdates from "../components/ProjectUpdates.jsx";
 import ProjectSuggestions from "../components/ProjectSuggestions.jsx";
 import GitHubCard from "../components/GitHubCard.jsx";
+import Avatar from "../components/Avatar.jsx";
 
 const Chip = ({ children }) => (
   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
@@ -288,9 +289,7 @@ export default function ProjectDetails() {
                 to={`/u/${m.username}`}
                 className="flex items-center gap-2 rounded-full bg-slate-50 py-1 pl-1 pr-4 ring-1 ring-slate-200 hover:bg-slate-100"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">
-                  {m.name?.[0]?.toUpperCase()}
-                </div>
+                <Avatar user={m} size="h-8 w-8" text="text-xs" />
                 <span className="text-sm font-medium">{m.name}</span>
               </Link>
             ))}
@@ -305,9 +304,7 @@ export default function ProjectDetails() {
         <h2 className="text-lg font-semibold">Discussion ({project.commentsCount})</h2>
 
         <form onSubmit={submitComment} className="mt-4 flex gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
-            {user?.name?.[0]?.toUpperCase()}
-          </div>
+          <Avatar user={user} size="h-9 w-9" />
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}

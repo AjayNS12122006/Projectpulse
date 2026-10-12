@@ -6,7 +6,7 @@ import AppLayout from "../components/AppLayout.jsx";
 import api from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { CATEGORIES, STATUSES } from "../utils/constants.js";
-
+import ImageUpload from "../components/ImageUpload.jsx";
 const Field = ({ label, hint, children }) => (
   <div>
     <label className="mb-1.5 block text-sm font-medium text-slate-700">{label}</label>
@@ -119,8 +119,8 @@ export default function EditProject() {
             <textarea name="details" value={form.details} onChange={handleChange} rows={5} className="input" />
           </Field>
 
-          <Field label="Cover image URL">
-            <input name="image" value={form.image} onChange={handleChange} placeholder="https://..." className="input" />
+                 <Field label="Cover image" hint="JPG or PNG, up to 5 MB.">
+            <ImageUpload value={form.image} onChange={(url) => setForm({ ...form, image: url })} />
           </Field>
 
           <div className="grid gap-5 sm:grid-cols-2">

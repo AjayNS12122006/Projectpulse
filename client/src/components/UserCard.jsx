@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { GraduationCap } from "lucide-react";
+import Avatar from "./Avatar.jsx";
 
 export default function UserCard({ user }) {
   return (
@@ -7,9 +8,7 @@ export default function UserCard({ user }) {
       to={`/u/${user.username}`}
       className="card flex items-start gap-4 p-4 transition hover:shadow-md"
     >
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-semibold text-white">
-        {user.name?.[0]?.toUpperCase()}
-      </div>
+      <Avatar user={user} size="h-12 w-12" text="text-base" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <p className="truncate font-semibold">{user.name}</p>

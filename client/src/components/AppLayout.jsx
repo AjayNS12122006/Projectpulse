@@ -4,6 +4,7 @@ import { Search, Bell } from "lucide-react";
 import Sidebar from "./Sidebar.jsx";
 import api from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import Avatar from "./Avatar.jsx";
 
 export default function AppLayout({ children }) {
   const { user } = useAuth();
@@ -56,9 +57,7 @@ export default function AppLayout({ children }) {
                 </span>
               )}
             </Link>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white lg:hidden">
-              {user?.name?.[0]?.toUpperCase()}
-            </div>
+            <div className="lg:hidden"><Avatar user={user} size="h-9 w-9" /></div>
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-8 md:px-8">{children}</main>
