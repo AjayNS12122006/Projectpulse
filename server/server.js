@@ -61,8 +61,17 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: tooMany,
 });
+const passwordResetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many password reset attempts. Please try again later." },
+});
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/register", authLimiter);
+app.use("/api/auth/forgot-password", passwordResetLimiter);
+app.use("/api/auth/reset-password", passwordResetLimiter);
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", app: "ProjectPulse API" });

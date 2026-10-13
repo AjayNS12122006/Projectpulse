@@ -43,6 +43,19 @@ const pickFields = (body) => {
   });
   if (body.technologies !== undefined) fields.technologies = toArray(body.technologies);
   if (body.requiredSkills !== undefined) fields.requiredSkills = toArray(body.requiredSkills);
+  if (body.runGuide !== undefined) {
+    const guide = body.runGuide || {};
+    fields.runGuide = {
+      prerequisites: Array.isArray(guide.prerequisites) ? guide.prerequisites.map((item) => String(item).trim()).filter(Boolean).slice(0, 10) : toArray(guide.prerequisites),
+      cloneCommand: String(guide.cloneCommand || "").trim().slice(0, 300),
+      installCommand: String(guide.installCommand || "").trim().slice(0, 300),
+      envExample: String(guide.envExample || "").trim().slice(0, 2000),
+      runCommand: String(guide.runCommand || "").trim().slice(0, 300),
+      openUrl: String(guide.openUrl || "").trim().slice(0, 300),
+      notes: String(guide.notes || "").trim().slice(0, 1000),
+      dockerCommand: String(guide.dockerCommand || "").trim().slice(0, 300),
+    };
+  }
   return fields;
 };
 

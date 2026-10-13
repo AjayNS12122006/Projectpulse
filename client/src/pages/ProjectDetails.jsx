@@ -81,6 +81,19 @@ export default function ProjectDetails() {
     toast.success("Link copied");
   };
 
+  const copyValue = async (value, label) => {
+    try {
+      await navigator.clipboard.writeText(value || "");
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error(`Could not copy ${label.toLowerCase()}`);
+    }
+  };
+
+  const scrollToRunGuide = () => {
+    document.getElementById("run-guide")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const openTeamChat = async (shareProject = false) => {
     try {
       const response = await api.get(`/chat/conversations/project/${id}`);
@@ -234,9 +247,12 @@ export default function ProjectDetails() {
                 <Bookmark size={17} fill={project.isSaved ? "currentColor" : "none"} />
                 {project.isSaved ? "Saved" : "Save"}
               </button>
-              <button onClick={share} className="btn-secondary">
-                <Share2 size={17} /> Share
+                            <button onClick={scrollToRunGuide} className="btn-secondary">
+                              <Code2 size={17} /> Run locally
               </button>
+                            <button onClick={share} className="btn-secondary">
+                              <Share2 size={17} /> Share
+                            </button>
               {isProjectMember && (
                 <>
                   <button onClick={() => openTeamChat()} className="btn-secondary">
@@ -278,6 +294,74 @@ export default function ProjectDetails() {
           <p className="mt-2 text-slate-600">{project.description}</p>
           {project.details && (
             <p className="mt-3 whitespace-pre-wrap text-slate-600">{project.details}</p>
+          )}
+
+          {project.runGuide && Object.values(project.runGuide).some((value) => {
+            if (Array.isArray(value)) return value.length > 0;
+            return typeof value === "string" && value.trim();
+          }) && (
+            <div id="run-guide" className="mt-6 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold text-indigo-900">Run locally</h2>
+                <button type="button" onClick={() => copyValue(project.runGuide.cloneCommand || "", "Clone command")} className="btn-secondary px-3 py-1.5 text-xs">
+                  Copy clone command
+                </button>
+              </div>
+              <p className="mt-2 text-sm text-slate-600">Never run, build, or execute uploaded code on the server. Use this guide to run it locally on your machine.</p>
+
+              <ol className="mt-4 space-y-3 text-sm text-slate-700">
+                {project.runGuide.prerequisites?.length > 0 && (
+                  <li>
+                    <span className="font-semibold">1.</span> Install prerequisites: {project.runGuide.prerequisites.join(", ")}
+                  </li>
+                )}
+                {project.runGuide.cloneCommand && (
+                  <li>
+                    <span className="font-semibold">{project.runGuide.prerequisites?.length ? "2" : "1"}.</span>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="flex-1 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-100">{project.runGuide.cloneCommand}</code>
+                      <button type="button" onClick={() => copyValue(project.runGuide.cloneCommand, "Clone command")} className="btn-secondary px-2 py-1.5 text-xs">Copy</button>
+                    </div>
+                  </li>
+                )}
+                {project.runGuide.installCommand && (
+                  <li>
+                    <span className="font-semibold">{project.runGuide.prerequisites?.length || project.runGuide.cloneCommand ? (project.runGuide.cloneCommand ? "3" : "2") : "1"}.</span>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="flex-1 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-100">{project.runGuide.installCommand}</code>
+                      <button type="button" onClick={() => copyValue(project.runGuide.installCommand, "Install command")} className="btn-secondary px-2 py-1.5 text-xs">Copy</button>
+                    </div>
+                  </li>
+                )}
+                {project.runGuide.envExample && (
+                  <li>
+                    <span className="font-semibold">Environment</span>
+                    <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs leading-6 text-slate-100">{project.runGuide.envExample}</pre>
+                  </li>
+                )}
+                {project.runGuide.runCommand && (
+                  <li>
+                    <span className="font-semibold">Run</span>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="flex-1 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-100">{project.runGuide.runCommand}</code>
+                      <button type="button" onClick={() => copyValue(project.runGuide.runCommand, "Run command")} className="btn-secondary px-2 py-1.5 text-xs">Copy</button>
+                    </div>
+                  </li>
+                )}
+                {project.runGuide.openUrl && (
+                  <li>
+                    <span className="font-semibold">Open</span>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="flex-1 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-100">{project.runGuide.openUrl}</code>
+                      <button type="button" onClick={() => copyValue(project.runGuide.openUrl, "Open URL")} className="btn-secondary px-2 py-1.5 text-xs">Copy</button>
+                    </div>
+                  </li>
+                )}
+              </ol>
+
+              {project.runGuide.notes && <p className="mt-4 text-xs text-slate-600">{project.runGuide.notes}</p>}
+              <p className="mt-3 text-xs font-medium text-amber-700">Never commit real secrets.</p>
+            </div>
           )}
 
           {project.technologies?.length > 0 && (

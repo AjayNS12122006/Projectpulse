@@ -30,6 +30,8 @@ const userSchema = new mongoose.Schema(
     experience: { type: String, enum: ["", "Beginner", "Intermediate", "Advanced"], default: "" },
     followers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     following: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    resetPasswordToken: { type: String, default: "", select: false },
+    resetPasswordExpires: { type: Date, default: null, select: false },
   },
   { timestamps: true }
 );

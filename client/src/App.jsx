@@ -19,6 +19,8 @@ import ProjectDashboard from "./pages/ProjectDashboard.jsx";
 import EditProject from "./pages/EditProject.jsx";
 import Settings from "./pages/Settings.jsx";
 import Messages from "./pages/Messages.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 
 const guard = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
 
@@ -28,6 +30,8 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
       <Route path="/home" element={guard(<Home />)} />
       <Route path="/create" element={guard(<CreateProject />)} />
       <Route path="/projects/:id" element={guard(<ProjectDetails />)} />
