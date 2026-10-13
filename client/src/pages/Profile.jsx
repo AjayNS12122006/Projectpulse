@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  MapPin, GraduationCap, Code2, Link2, Globe, UserPlus, UserCheck, Pencil,
+  MapPin, GraduationCap, Code2, Link2, Globe, UserPlus, UserCheck, Pencil, MessageSquare,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import ProjectCard from "../components/ProjectCard.jsx";
@@ -11,6 +11,7 @@ import { withProtocol } from "../utils/helpers.js";
 
 export default function Profile() {
   const { username } = useParams();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +52,15 @@ export default function Profile() {
       toast.error(err.response?.data?.message || "Could not update follow");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const openMessage = async () => {
+    try {
+      const response = await api.post("/chat/conversations/direct", { userId: profile._id });
+      navigate(`/messages/${response.data.conversation._id}`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not start conversation");
     }
   };
 
@@ -102,14 +112,19 @@ export default function Profile() {
                 <Pencil size={16} /> Edit profile
               </Link>
             ) : (
-              <button
-                onClick={toggleFollow}
-                disabled={busy}
-                className={profile.isFollowing ? "btn-secondary" : "btn-primary"}
-              >
-                {profile.isFollowing ? <UserCheck size={17} /> : <UserPlus size={17} />}
-                {profile.isFollowing ? "Following" : "Follow"}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={openMessage} className="btn-secondary">
+                  <MessageSquare size={17} /> Message
+                </button>
+                  <button
+                    onClick={toggleFollow}
+                    disabled={busy}
+                    className={profile.isFollowing ? "btn-secondary" : "btn-primary"}
+                  >
+                    {profile.isFollowing ? <UserCheck size={17} /> : <UserPlus size={17} />}
+                    {profile.isFollowing ? "Following" : "Follow"}
+                  </button>
+              </div>
             )}
           </div>
 

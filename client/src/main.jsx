@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
+import { SocketProvider } from "./context/SocketContext.jsx";
 import "./index.css";
 import { applyTheme, getTheme } from "./utils/theme.js";
 
@@ -13,8 +14,10 @@ createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
-        <Toaster position="top-right" />
+        <SocketProvider>
+          <App />
+          <Toaster position="top-right" />
+        </SocketProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>

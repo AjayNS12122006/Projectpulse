@@ -18,6 +18,7 @@ import MyProjects from "./pages/MyProjects.jsx";
 import ProjectDashboard from "./pages/ProjectDashboard.jsx";
 import EditProject from "./pages/EditProject.jsx";
 import Settings from "./pages/Settings.jsx";
+import Messages from "./pages/Messages.jsx";
 
 const guard = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
 
@@ -41,6 +42,8 @@ export default function App() {
       <Route path="/saved" element={guard(<SavedProjects />)} />
       <Route path="/teammates" element={guard(<FindTeammates />)} />
       <Route path="/notifications" element={guard(<Notifications />)} />
+      <Route path="/messages" element={guard(<Messages />)} />
+      <Route path="/messages/:conversationId" element={guard(<Messages />)} />
       <Route path="/settings" element={guard(<Settings />)} />
       <Route path="/projects/:id/dashboard" element={guard(<ProjectDashboard />)} />
 

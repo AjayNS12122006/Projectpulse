@@ -16,6 +16,7 @@ export const NOTIFICATION_TYPES = [
   "suggestion",
    "suggestion_vote",
   "suggestion_status",
+  "message",
 
 ];
 

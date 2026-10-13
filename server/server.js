@@ -1,4 +1,5 @@
 import express from "express";
+import { createServer } from "node:http";
 import cors from "cors";
 import morgan from "morgan";
 import helmet from "helmet";
@@ -19,6 +20,8 @@ import suggestionRoutes from "./routes/suggestionRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import githubRoutes from "./routes/githubRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js";
+import { initializeSocket } from "./services/socket.js";
 
 dotenv.config();
 
@@ -30,6 +33,8 @@ if (!process.env.JWT_SECRET) {
 connectDB();
 
 const app = express();
+const server = createServer(app);
+initializeSocket(server);
 const isProd = process.env.NODE_ENV === "production";
 
 // Needed behind a host's proxy (Render, Railway) so rate limits see the real IP
@@ -76,6 +81,7 @@ app.use("/api", suggestionRoutes);
 app.use("/api", analyticsRoutes);
 app.use("/api", githubRoutes);
 app.use("/api/upload", uploadRoutes);
+app.use("/api/chat", chatRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -92,4 +98,4 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Server running on port ${PORT}`));

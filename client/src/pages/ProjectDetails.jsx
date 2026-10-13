@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft, Bookmark, BarChart3, Pencil,
+  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft, Bookmark, BarChart3, Pencil, MessagesSquare,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import Comment from "../components/Comment.jsx";
@@ -23,6 +23,7 @@ const Chip = ({ children }) => (
 
 export default function ProjectDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [project, setProject] = useState(null);
   const [comments, setComments] = useState([]);
@@ -78,6 +79,20 @@ export default function ProjectDetails() {
   const share = async () => {
     await navigator.clipboard.writeText(window.location.href);
     toast.success("Link copied");
+  };
+
+  const openTeamChat = async (shareProject = false) => {
+    try {
+      const response = await api.get(`/chat/conversations/project/${id}`);
+      const conversationId = response.data.conversation._id;
+      if (shareProject) {
+        await api.post(`/chat/conversations/${conversationId}/messages`, { attachment: project._id });
+        toast.success("Project shared to team chat");
+      }
+      navigate(`/messages/${conversationId}`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not open team chat");
+    }
   };
 
   const addComment = async (content, parentComment = null) => {
@@ -148,6 +163,9 @@ export default function ProjectDetails() {
 
   const topLevel = comments.filter((c) => !c.parentComment);
   const repliesOf = (cid) => comments.filter((c) => c.parentComment === cid);
+  const isProjectMember =
+    String(project.owner?._id) === String(user?._id) ||
+    project.teamMembers?.some((member) => String(member?._id || member) === String(user?._id));
 
   return (
     <AppLayout>
@@ -219,6 +237,16 @@ export default function ProjectDetails() {
               <button onClick={share} className="btn-secondary">
                 <Share2 size={17} /> Share
               </button>
+              {isProjectMember && (
+                <>
+                  <button onClick={() => openTeamChat()} className="btn-secondary">
+                    <MessagesSquare size={17} /> Open team chat
+                  </button>
+                  <button onClick={() => openTeamChat(true)} className="btn-secondary">
+                    <MessageCircle size={17} /> Share to chat
+                  </button>
+                </>
+              )}
             </div>
           </div>
 

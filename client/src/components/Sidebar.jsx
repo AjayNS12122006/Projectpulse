@@ -1,10 +1,13 @@
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import {
-  Home, Compass, FolderKanban, Bookmark, Users, Bell, Settings, LogOut, PlusCircle, Pencil,
+  Home, Compass, FolderKanban, Bookmark, Users, Bell, Settings, LogOut, PlusCircle, Pencil, MessageSquare,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useSocket } from "../context/SocketContext.jsx";
 import Logo from "./Logo.jsx";
 import Avatar from "./Avatar.jsx";
+import api from "../services/api.js";
+import { useEffect, useState } from "react";
 
 const links = [
   { to: "/home", label: "Home", icon: Home },
@@ -13,13 +16,30 @@ const links = [
   { to: "/saved", label: "Saved", icon: Bookmark },
   { to: "/teammates", label: "Find Teammates", icon: Users },
   { to: "/notifications", label: "Notifications", icon: Bell },
+  { to: "/messages", label: "Messages", icon: MessageSquare },
   { to: "/profile/edit", label: "Edit Profile", icon: Pencil },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
+  const { socket } = useSocket();
   const navigate = useNavigate();
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    const loadUnread = () =>
+      api.get("/chat/unread-count").then((response) => setUnread(response.data.count)).catch(() => {});
+    loadUnread();
+    const timer = setInterval(loadUnread, 30000);
+    socket?.on("message:new", loadUnread);
+    socket?.on("message:read", loadUnread);
+    return () => {
+      clearInterval(timer);
+      socket?.off("message:new", loadUnread);
+      socket?.off("message:read", loadUnread);
+    };
+  }, [socket]);
 
   const handleLogout = () => {
     logout();
@@ -52,6 +72,11 @@ export default function Sidebar() {
             }
           >
             <Icon size={19} /> {label}
+            {to === "/messages" && unread > 0 && (
+              <span className="ml-auto rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
