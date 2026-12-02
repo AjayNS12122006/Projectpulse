@@ -124,7 +124,14 @@ app.use((err, req, res, next) => {
   });
 });
 
-const PORT = Number.parseInt(process.env.PORT || "5000", 10);
+const portValue = Number(process.env.PORT);
+
+const PORT =
+  Number.isInteger(portValue) &&
+  portValue > 0 &&
+  portValue < 65536
+    ? portValue
+    : 5000;
 let shuttingDown = false;
 
 const startServer = async () => {
