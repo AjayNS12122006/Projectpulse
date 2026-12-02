@@ -155,7 +155,8 @@ const shutdown = async () => {
 
 process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);
-startServer().catch(() => {
-  console.error("Server startup failed");
+startServer().catch((error) => {
+  console.error("Server startup failed:", error);
+  console.error(error.stack);
   process.exit(1);
 });
