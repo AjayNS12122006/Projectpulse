@@ -6,7 +6,7 @@ import { notify } from "../utils/notify.js";
 const USER_FIELDS = "name username profileImage";
 
 const format = (s, userId) => {
-  const obj = s.toObject();
+  const obj = typeof s.toObject === "function" ? s.toObject() : { ...s };
   obj.isVoted = userId ? s.votes.some((id) => id.equals(userId)) : false;
   obj.votesCount = s.votes.length;
   delete obj.votes;
@@ -19,13 +19,48 @@ export const listSuggestions = async (req, res, next) => {
     if (!mongoose.isValidObjectId(id)) {
       return res.status(404).json({ message: "Project not found" });
     }
-    const suggestions = await Suggestion.find({ project: id }).populate("user", USER_FIELDS);
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 30, 50);
+    const projectId = new mongoose.Types.ObjectId(id);
+    const [suggestions, total] = await Promise.all([
+      Suggestion.aggregate([
+        { $match: { project: projectId } },
+        { $addFields: { votesCount: { $size: { $ifNull: ["$votes", []] } } } },
+        { $sort: { votesCount: -1, createdAt: -1 } },
+        { $skip: (page - 1) * limit },
+        { $limit: limit },
+        {
+          $lookup: {
+            from: "users",
+            localField: "user",
+            foreignField: "_id",
+            as: "user",
+          },
+        },
+        { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
+        {
+          $project: {
+            project: 1,
+            user: { _id: 1, name: 1, username: 1, profileImage: 1 },
+            title: 1,
+            description: 1,
+            votes: 1,
+            status: 1,
+            createdAt: 1,
+            updatedAt: 1,
+            votesCount: 1,
+          },
+        },
+      ]),
+      Suggestion.countDocuments({ project: id }),
+    ]);
 
-    const list = suggestions
-      .map((s) => format(s, req.user?._id))
-      .sort((a, b) => b.votesCount - a.votesCount || new Date(b.createdAt) - new Date(a.createdAt));
-
-    res.json({ suggestions: list });
+    res.json({
+      suggestions: suggestions.map((s) => format(s, req.user?._id)),
+      page,
+      pages: Math.ceil(total / limit),
+      total,
+    });
   } catch (error) {
     next(error);
   }

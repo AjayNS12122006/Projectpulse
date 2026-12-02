@@ -37,5 +37,12 @@ const projectSchema = new mongoose.Schema(
 );
 
 projectSchema.index({ name: "text", description: "text", technologies: "text" });
+projectSchema.index({ owner: 1, createdAt: -1 });
+projectSchema.index({ teamMembers: 1, createdAt: -1 });
+projectSchema.index({ createdAt: -1 });
+projectSchema.index({ category: 1, createdAt: -1 });
+projectSchema.index({ status: 1, createdAt: -1 });
+projectSchema.index({ category: 1, status: 1, createdAt: -1 });
+projectSchema.index({ likesCount: -1, views: -1, createdAt: -1 });
 
 export default mongoose.model("Project", projectSchema);

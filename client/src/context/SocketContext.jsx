@@ -17,7 +17,10 @@ export function SocketProvider({ children }) {
       return undefined;
     }
 
-    const socketUrl = import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, "") || undefined;
+    const socketUrl =
+      import.meta.env.VITE_SOCKET_URL ||
+      import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, "") ||
+      undefined;
     const connection = io(socketUrl, {
       auth: { token },
       reconnection: true,

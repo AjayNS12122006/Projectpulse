@@ -5,6 +5,7 @@ import morgan from "morgan";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import dotenv from "dotenv";
+import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 import sanitize from "./middleware/sanitize.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -30,7 +31,19 @@ if (!process.env.JWT_SECRET) {
   process.exit(1);
 }
 
-connectDB();
+if (!process.env.CLIENT_URL) {
+  console.error("CLIENT_URL is missing in .env");
+  process.exit(1);
+}
+try {
+  const clientUrl = new URL(process.env.CLIENT_URL);
+  if (clientUrl.origin !== process.env.CLIENT_URL) {
+    throw new Error("CLIENT_URL must be an origin without a trailing slash or path");
+  }
+} catch (error) {
+  console.error("CLIENT_URL must be a valid origin without a trailing slash or path");
+  process.exit(1);
+}
 
 const app = express();
 const server = createServer(app);
@@ -74,7 +87,12 @@ app.use("/api/auth/forgot-password", passwordResetLimiter);
 app.use("/api/auth/reset-password", passwordResetLimiter);
 
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", app: "ProjectPulse API" });
+  const connected = mongoose.connection.readyState === 1;
+  res.status(connected ? 200 : 503).json({
+    status: connected ? "ok" : "degraded",
+    app: "ProjectPulse API",
+    database: connected ? "connected" : "disconnected",
+  });
 });
 
 app.use("/api/auth", authRoutes);
@@ -99,12 +117,45 @@ app.use((req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error(err);
   const status = err.statusCode || 500;
+  console.error(`Request failed with status ${status}`);
   res.status(status).json({
     message: status === 500 && isProd ? "Server error" : err.message || "Server error",
   });
 });
 
-const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+const PORT = Number.parseInt(process.env.PORT || "5000", 10);
+let shuttingDown = false;
+
+const startServer = async () => {
+  await connectDB();
+  server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+};
+
+const shutdown = async () => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  const forceExit = setTimeout(() => process.exit(1), 10000);
+  forceExit.unref();
+
+  try {
+    if (server.listening) {
+      await new Promise((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+    await mongoose.disconnect();
+    clearTimeout(forceExit);
+    process.exit(0);
+  } catch {
+    console.error("Graceful shutdown failed");
+    process.exit(1);
+  }
+};
+
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
+startServer().catch(() => {
+  console.error("Server startup failed");
+  process.exit(1);
+});

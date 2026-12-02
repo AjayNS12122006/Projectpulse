@@ -21,5 +21,6 @@ conversationSchema.index(
   { project: 1 },
   { unique: true, partialFilterExpression: { type: "project" } }
 );
+conversationSchema.index({ participants: 1, lastMessageAt: -1, updatedAt: -1 });
 
 export default mongoose.model("Conversation", conversationSchema);

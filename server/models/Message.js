@@ -5,7 +5,6 @@ const messageSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "Conversation",
     required: true,
-    index: true,
   },
   sender: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   text: { type: String, default: "", trim: true, maxlength: 2000 },
@@ -17,7 +16,9 @@ const messageSchema = new mongoose.Schema({
     },
   ],
   readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
-  createdAt: { type: Date, default: Date.now, index: true },
+  createdAt: { type: Date, default: Date.now },
 });
+
+messageSchema.index({ conversation: 1, createdAt: -1 });
 
 export default mongoose.model("Message", messageSchema);

@@ -3,20 +3,22 @@ import nodemailer from "nodemailer";
 import User from "../models/User.js";
 import generateToken from "../utils/generateToken.js";
 
-const smtpConfigured = Boolean(
-  process.env.SMTP_HOST && process.env.SMTP_PORT && process.env.SMTP_USER && process.env.SMTP_PASS
-);
+const smtpConfigured = () =>
+  Boolean(process.env.SMTP_HOST && process.env.SMTP_PORT && process.env.SMTP_USER && process.env.SMTP_PASS);
+
+const escapeHtml = (value = "") =>
+  value.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[char]);
 
 const sendResetEmail = async ({ email, name, token }) => {
-  const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
+  const clientUrl = process.env.CLIENT_URL;
   const resetUrl = `${clientUrl}/reset-password/${token}`;
-
-  if (!smtpConfigured) {
-    if (process.env.NODE_ENV !== "production") {
-      console.log(`Password reset link for ${email}: ${resetUrl}`);
-    }
-    return;
-  }
+  const safeName = escapeHtml(name || "there");
 
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
@@ -36,7 +38,7 @@ const sendResetEmail = async ({ email, name, token }) => {
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#f8fafc;padding:32px 24px;color:#0f172a;">
         <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;">
           <h2 style="margin:0 0 12px;color:#312e81;">Reset your password</h2>
-          <p style="margin:0 0 20px;line-height:1.6;">Hi ${name || "there"},</p>
+          <p style="margin:0 0 20px;line-height:1.6;">Hi ${safeName},</p>
           <p style="margin:0 0 20px;line-height:1.6;">We received a request to reset your password for ProjectPulse. If this was you, click the button below.</p>
           <div style="text-align:center;margin:24px 0;">
             <a href="${resetUrl}" style="display:inline-block;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:700;">Reset password</a>
@@ -121,6 +123,9 @@ export const getMe = async (req, res) => {
 
 export const forgotPassword = async (req, res, next) => {
   try {
+    if (!smtpConfigured()) {
+      return res.status(503).json({ message: "Password reset email is not configured" });
+    }
     const email = (req.body.email || "").trim().toLowerCase();
     if (!email) {
       return res.status(400).json({ message: "Email is required" });

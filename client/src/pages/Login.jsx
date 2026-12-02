@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { Users, Rocket, MessageCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import Logo from "../components/Logo.jsx";
+import { reportApiError } from "../services/api.js";
 
 export default function Login() {
   const { login } = useAuth();
@@ -21,7 +22,7 @@ export default function Login() {
       toast.success("Welcome back!");
       navigate("/home");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Login failed");
+      reportApiError(err, "Login failed");
     } finally {
       setSubmitting(false);
     }

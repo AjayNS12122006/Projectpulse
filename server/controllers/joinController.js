@@ -6,8 +6,8 @@ import { notify } from "../utils/notify.js";
 const USER_FIELDS = "name username profileImage college skills";
 
 const toArray = (value) => {
-  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
-  if (typeof value === "string") return value.split(",").map((v) => v.trim()).filter(Boolean);
+  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean).slice(0, 30);
+  if (typeof value === "string") return value.split(",").map((v) => v.trim()).filter(Boolean).slice(0, 30);
   return [];
 };
 
@@ -78,11 +78,19 @@ export const getRequests = async (req, res, next) => {
       return res.status(403).json({ message: "Only the project owner can view requests" });
     }
 
-    const requests = await JoinRequest.find({ project: id, status: "pending" })
-      .sort({ createdAt: -1 })
-      .populate("user", USER_FIELDS);
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 30, 50);
+    const filter = { project: id, status: "pending" };
+    const [requests, total] = await Promise.all([
+      JoinRequest.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate("user", USER_FIELDS),
+      JoinRequest.countDocuments(filter),
+    ]);
 
-    res.json({ requests });
+    res.json({ requests, page, pages: Math.ceil(total / limit), total });
   } catch (error) {
     next(error);
   }

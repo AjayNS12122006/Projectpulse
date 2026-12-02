@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Check, X, UserPlus, Clock } from "lucide-react";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import JoinProjectModal from "./JoinProjectModal.jsx";
 
 export default function JoinSection({ project, user, onMemberAdded }) {
@@ -18,7 +18,7 @@ export default function JoinSection({ project, user, onMemberAdded }) {
       api
         .get(`/projects/${project._id}/requests`)
         .then((res) => setRequests(res.data.requests))
-        .catch(() => toast.error("Could not load join requests"));
+        .catch((error) => reportApiError(error, "Could not load join requests"));
     } else if (!isMember) {
       api
         .get(`/projects/${project._id}/my-request`)
@@ -34,7 +34,7 @@ export default function JoinSection({ project, user, onMemberAdded }) {
       toast.success("Request sent");
       return true;
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not send request");
+      reportApiError(err, "Could not send request");
       return false;
     }
   };
@@ -46,7 +46,7 @@ export default function JoinSection({ project, user, onMemberAdded }) {
       if (newStatus === "accepted" && res.data.member) onMemberAdded(res.data.member);
       toast.success(newStatus === "accepted" ? "Member added to the team" : "Request rejected");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update request");
+      reportApiError(err, "Could not update request");
     }
   };
 

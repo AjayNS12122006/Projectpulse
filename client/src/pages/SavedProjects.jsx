@@ -1,21 +1,28 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import toast from "react-hot-toast";
 import AppLayout from "../components/AppLayout.jsx";
 import ProjectCard from "../components/ProjectCard.jsx";
 import ProjectCardSkeleton from "../components/ProjectCardSkeleton.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 
 export default function SavedProjects() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const controller = new AbortController();
     api
-      .get("/saved")
-      .then((res) => setProjects(res.data.projects))
-      .catch(() => toast.error("Could not load saved projects"))
-      .finally(() => setLoading(false));
+      .get("/saved", { signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted) setProjects(res.data.projects);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) reportApiError(error, "Could not load saved projects");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, []);
 
   // When a project is unsaved from this page, remove it from the list

@@ -19,11 +19,19 @@ export default function GitHubCard({ projectId }) {
   useEffect(() => {
     setLoading(true);
     setError("");
+    const controller = new AbortController();
     api
-      .get(`/projects/${projectId}/github`)
-      .then((res) => setRepo(res.data.repo))
-      .catch((err) => setError(err.response?.data?.message || "Could not load GitHub info"))
-      .finally(() => setLoading(false));
+      .get(`/projects/${projectId}/github`, { signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted) setRepo(res.data.repo);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setError(err.response?.data?.message || "Could not load GitHub info");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [projectId]);
 
   if (loading) {

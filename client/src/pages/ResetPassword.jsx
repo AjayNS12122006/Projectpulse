@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Eye, EyeOff } from "lucide-react";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 
 export default function ResetPassword() {
   const { token } = useParams();
@@ -40,7 +40,7 @@ export default function ResetPassword() {
     } catch (err) {
       const msg = err.response?.data?.message || "Could not reset password";
       setError(msg);
-      toast.error(msg);
+      reportApiError(err, msg);
     } finally {
       setSubmitting(false);
     }

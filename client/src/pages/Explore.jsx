@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
 import AppLayout from "../components/AppLayout.jsx";
 import ProjectCard from "../components/ProjectCard.jsx";
 import ProjectCardSkeleton from "../components/ProjectCardSkeleton.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { CATEGORIES, STATUSES } from "../utils/constants.js";
 
 export default function Explore() {
@@ -15,15 +14,21 @@ export default function Explore() {
 
   useEffect(() => {
     setLoading(true);
+    const controller = new AbortController();
     const params = { limit: 30 };
     if (category) params.category = category;
     if (status) params.status = status;
     if (team) params.lookingForMembers = "true";
     api
-      .get("/projects", { params })
+      .get("/projects", { params, signal: controller.signal })
       .then((res) => setProjects(res.data.projects))
-      .catch(() => toast.error("Could not load projects"))
-      .finally(() => setLoading(false));
+      .catch((error) => {
+        if (!controller.signal.aborted) reportApiError(error, "Could not load projects");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [category, status, team]);
 
   return (

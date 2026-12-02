@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
-import toast from "react-hot-toast";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSocket } from "../context/SocketContext.jsx";
 import Avatar from "./Avatar.jsx";
@@ -20,32 +19,100 @@ export default function ChatWindow({ conversation, onBack, onRead }) {
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [socketConnected, setSocketConnected] = useState(Boolean(socket?.connected));
   const scroller = useRef(null);
   const typingTimer = useRef(null);
+  const refreshErrorShown = useRef(false);
   const other = conversation.type === "direct"
     ? conversation.participants.find((person) => !sameId(person, user?._id))
     : null;
   const online = other && onlineUsers.includes(String(other._id));
 
-  const loadMessages = useCallback(async () => {
+  const loadMessages = useCallback(async (signal) => {
     setLoading(true);
     try {
-      const response = await api.get(`/chat/conversations/${conversation._id}/messages`);
+      const response = await api.get(`/chat/conversations/${conversation._id}/messages`, { signal });
+      if (signal?.aborted) return;
       setMessages(response.data.messages);
       setHasMore(response.data.hasMore);
-      await api.put(`/chat/conversations/${conversation._id}/read`);
-      onRead(conversation._id);
+      await api.put(`/chat/conversations/${conversation._id}/read`, null, { signal });
+      if (!signal?.aborted) onRead(conversation._id);
     } catch (error) {
-      toast.error(error.response?.data?.message || "Could not load messages");
+      if (!signal?.aborted) reportApiError(error, "Could not load messages");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [conversation._id, onRead]);
 
   useEffect(() => {
     setMessages([]);
-    loadMessages();
+    const controller = new AbortController();
+    loadMessages(controller.signal);
+    return () => controller.abort();
   }, [loadMessages]);
+
+  useEffect(() => {
+    if (!socket) {
+      setSocketConnected(false);
+      return undefined;
+    }
+    const onConnect = () => setSocketConnected(true);
+    const onDisconnect = () => {
+      clearTimeout(typingTimer.current);
+      setTyping(false);
+      setSocketConnected(false);
+    };
+    setSocketConnected(socket.connected);
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDisconnect);
+    return () => {
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDisconnect);
+    };
+  }, [socket]);
+
+  useEffect(() => {
+    if (socketConnected) return undefined;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const response = await api.get(`/chat/conversations/${conversation._id}/messages`);
+        if (!active) return;
+        setMessages((current) => {
+          const serverMessages = response.data.messages;
+          const serverIds = new Set(serverMessages.map((message) => String(message._id)));
+          const oldestReturned = serverMessages[0]?.createdAt;
+          const older = response.data.hasMore && oldestReturned
+            ? current.filter((message) =>
+              !message.pending &&
+              !message.failed &&
+              new Date(message.createdAt) < new Date(oldestReturned)
+            )
+            : [];
+          const pending = current.filter(
+            (message) => (message.pending || message.failed) && !serverIds.has(String(message._id))
+          );
+          return [...older, ...serverMessages, ...pending];
+        });
+        setHasMore(response.data.hasMore);
+        await api.put(`/chat/conversations/${conversation._id}/read`);
+        if (active) {
+          refreshErrorShown.current = false;
+          onRead(conversation._id);
+        }
+      } catch (error) {
+        if (active && !refreshErrorShown.current) {
+          refreshErrorShown.current = true;
+          reportApiError(error, "Could not refresh messages");
+        }
+      }
+    };
+    const timer = setInterval(refresh, 5000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [socketConnected, conversation._id, onRead]);
 
   useEffect(() => {
     if (!socket) return undefined;
@@ -78,7 +145,7 @@ export default function ChatWindow({ conversation, onBack, onRead }) {
       if (!sameId(message.sender?._id, user?._id)) {
         api.put(`/chat/conversations/${conversation._id}/read`)
           .then(() => onRead(conversation._id))
-          .catch((error) => toast.error(error.response?.data?.message || "Could not mark messages as read"));
+          .catch((error) => reportApiError(error, "Could not mark messages as read"));
       }
     };
     const onReadEvent = ({ conversationId, userId }) => {
@@ -144,7 +211,7 @@ export default function ChatWindow({ conversation, onBack, onRead }) {
       });
     } catch (error) {
       setMessages((current) => current.map((item) => item.tempId === tempId ? { ...item, pending: false, failed: true } : item));
-      toast.error(error.response?.data?.message || "Message failed to send");
+      reportApiError(error, "Message failed to send");
     }
   };
 
@@ -153,7 +220,7 @@ export default function ChatWindow({ conversation, onBack, onRead }) {
       await api.delete(`/chat/messages/${messageId}`);
       setMessages((current) => current.filter((item) => !sameId(item._id, messageId)));
     } catch (error) {
-      toast.error(error.response?.data?.message || "Could not delete message");
+      reportApiError(error, "Could not delete message");
     }
   };
 
@@ -164,7 +231,7 @@ export default function ChatWindow({ conversation, onBack, onRead }) {
         sameId(item._id, messageId) ? response.data.message : item
       ));
     } catch (error) {
-      toast.error(error.response?.data?.message || "Could not react to message");
+      reportApiError(error, "Could not react to message");
     }
   };
 
@@ -182,12 +249,12 @@ export default function ChatWindow({ conversation, onBack, onRead }) {
         if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight - oldHeight;
       });
     } catch (error) {
-      toast.error(error.response?.data?.message || "Could not load older messages");
+      reportApiError(error, "Could not load older messages");
     }
   };
 
   const sendTyping = () => {
-    if (!socket) return;
+    if (!socket || !socketConnected) return;
     socket.emit("typing:start", conversation._id);
     clearTimeout(typingTimer.current);
     typingTimer.current = setTimeout(() => socket.emit("typing:stop", conversation._id), 1200);

@@ -3,13 +3,20 @@ import Notification from "../models/Notification.js";
 
 export const listNotifications = async (req, res, next) => {
   try {
-    const notifications = await Notification.find({ recipient: req.user._id })
-      .sort({ createdAt: -1 })
-      .limit(50)
-      .populate("sender", "name username profileImage")
-      .populate("project", "name");
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 30, 50);
+    const filter = { recipient: req.user._id };
+    const [notifications, total] = await Promise.all([
+      Notification.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate("sender", "name username profileImage")
+        .populate("project", "name"),
+      Notification.countDocuments(filter),
+    ]);
 
-    res.json({ notifications });
+    res.json({ notifications, page, pages: Math.ceil(total / limit), total });
   } catch (error) {
     next(error);
   }

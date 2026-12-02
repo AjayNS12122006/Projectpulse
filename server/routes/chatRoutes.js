@@ -1,8 +1,8 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { body, param, query } from "express-validator";
+import { body, query } from "express-validator";
 import { protect } from "../middleware/auth.js";
-import validate from "../middleware/validate.js";
+import validate, { idParams } from "../middleware/validate.js";
 import {
   createDirectConversation,
   deleteMessage,
@@ -26,17 +26,23 @@ const sendLimiter = rateLimit({
 });
 
 router.use(protect);
-router.get("/conversations", listConversations);
+router.get(
+  "/conversations",
+  query("page").optional().isInt({ min: 1 }),
+  query("limit").optional().isInt({ min: 1, max: 50 }),
+  validate,
+  listConversations
+);
 router.post(
   "/conversations/direct",
   body("userId").isMongoId().withMessage("Invalid user"),
   validate,
   createDirectConversation
 );
-router.get("/conversations/project/:projectId", param("projectId").isMongoId(), validate, getProjectConversation);
+router.get("/conversations/project/:projectId", idParams("projectId"), validate, getProjectConversation);
 router.get(
   "/conversations/:id/messages",
-  param("id").isMongoId(),
+  idParams("id"),
   query("before").optional().isISO8601(),
   query("limit").optional().isInt({ min: 1, max: 50 }),
   validate,
@@ -45,21 +51,21 @@ router.get(
 router.post(
   "/conversations/:id/messages",
   sendLimiter,
-  param("id").isMongoId(),
+  idParams("id"),
   body("text").optional().isString().trim().isLength({ max: 2000 }),
   body("attachment").optional().isMongoId(),
   validate,
   sendMessage
 );
-router.put("/conversations/:id/read", param("id").isMongoId(), validate, markRead);
+router.put("/conversations/:id/read", idParams("id"), validate, markRead);
 router.post(
   "/messages/:id/react",
-  param("id").isMongoId(),
+  idParams("id"),
   body("emoji").isString().isLength({ min: 1, max: 16 }),
   validate,
   reactToMessage
 );
-router.delete("/messages/:id", param("id").isMongoId(), validate, deleteMessage);
+router.delete("/messages/:id", idParams("id"), validate, deleteMessage);
 router.get("/unread-count", unreadCount);
 
 export default router;

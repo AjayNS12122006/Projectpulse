@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import toast from "react-hot-toast";
 import {
   Eye, Heart, MessageCircle, Users, UserPlus, UsersRound, ArrowLeft,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 
 const shortDate = (iso) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -22,15 +21,20 @@ export default function ProjectDashboard() {
 
   useEffect(() => {
     setLoading(true);
+    const controller = new AbortController();
     api
-      .get(`/projects/${id}/analytics`)
+      .get(`/projects/${id}/analytics`, { signal: controller.signal })
       .then((res) => setData(res.data))
       .catch((err) => {
+        if (controller.signal.aborted) return;
         const msg = err.response?.data?.message || "Could not load analytics";
         setError(msg);
-        toast.error(msg);
+        reportApiError(err, "Could not load analytics");
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [id]);
 
   if (loading) {

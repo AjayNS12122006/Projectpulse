@@ -25,21 +25,34 @@ const publicConversation = (conversation, userId) => {
 
 export const listConversations = async (req, res, next) => {
   try {
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 30, 50);
+    const filter = { participants: req.user._id };
     const conversations = await populateConversation(
-      Conversation.find({ participants: req.user._id }).sort({ lastMessageAt: -1, updatedAt: -1 })
+      Conversation.find(filter)
+        .sort({ lastMessageAt: -1, updatedAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
     );
-    const visible = await Promise.all(conversations.map(async (item) => {
-      if (item.type !== "project") return item;
-      const member = await Project.exists({
-        _id: item.project?._id,
-        $or: [{ owner: req.user._id }, { teamMembers: req.user._id }],
-      });
-      return member ? item : null;
-    }));
+    const projectIds = conversations
+      .filter((item) => item.type === "project" && item.project?._id)
+      .map((item) => item.project._id);
+    const projectMemberships = await Project.find({
+      _id: { $in: projectIds },
+      $or: [{ owner: req.user._id }, { teamMembers: req.user._id }],
+    }).select("_id");
+    const visibleProjectIds = new Set(projectMemberships.map((project) => String(project._id)));
+    const visible = conversations.filter(
+      (item) => item.type !== "project" || visibleProjectIds.has(String(item.project?._id))
+    );
+    const total = await Conversation.countDocuments(filter);
     res.json({
       conversations: visible
         .filter(Boolean)
         .map((item) => publicConversation(item, req.user._id)),
+      page,
+      pages: Math.ceil(total / limit),
+      total,
     });
   } catch (error) {
     next(error);
@@ -343,15 +356,18 @@ export const deleteMessage = async (req, res, next) => {
 export const unreadCount = async (req, res, next) => {
   try {
     const conversations = await Conversation.find({ participants: req.user._id }).select("unreadCounts type project");
-    const visible = await Promise.all(conversations.map(async (item) => {
-      if (item.type !== "project") return item;
-      const member = await Project.exists({
-        _id: item.project,
-        $or: [{ owner: req.user._id }, { teamMembers: req.user._id }],
-      });
-      return member ? item : null;
-    }));
-    const count = visible.filter(Boolean).reduce(
+    const projectIds = conversations
+      .filter((item) => item.type === "project" && item.project)
+      .map((item) => item.project);
+    const projectMemberships = await Project.find({
+      _id: { $in: projectIds },
+      $or: [{ owner: req.user._id }, { teamMembers: req.user._id }],
+    }).select("_id");
+    const visibleProjectIds = new Set(projectMemberships.map((project) => String(project._id)));
+    const visible = conversations.filter(
+      (item) => item.type !== "project" || visibleProjectIds.has(String(item.project))
+    );
+    const count = visible.reduce(
       (sum, item) => sum + (item.unreadCounts?.get(String(req.user._id)) || 0),
       0
     );

@@ -20,11 +20,24 @@ export const getComments = async (req, res, next) => {
       return res.status(404).json({ message: "Project not found" });
     }
 
-    const comments = await Comment.find({ project: id })
-      .sort({ createdAt: 1 })
-      .populate("user", USER_FIELDS);
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 100, 100);
+    const filter = { project: id };
+    const [comments, total] = await Promise.all([
+      Comment.find(filter)
+        .sort({ createdAt: 1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate("user", USER_FIELDS),
+      Comment.countDocuments(filter),
+    ]);
 
-    res.json({ comments: comments.map((c) => format(c, req.user?._id)) });
+    res.json({
+      comments: comments.map((c) => format(c, req.user?._id)),
+      page,
+      pages: Math.ceil(total / limit),
+      total,
+    });
   } catch (error) {
     next(error);
   }

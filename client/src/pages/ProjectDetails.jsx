@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft, Bookmark, BarChart3, Pencil, MessagesSquare,
+  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft, Bookmark, BarChart3, MessagesSquare,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import Comment from "../components/Comment.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { timeAgo, statusStyles, gradientFor } from "../utils/helpers.js";
 import JoinSection from "../components/JoinSection.jsx";
@@ -34,16 +34,24 @@ export default function ProjectDetails() {
 
   useEffect(() => {
     setLoading(true);
-    Promise.all([api.get(`/projects/${id}`), api.get(`/projects/${id}/comments`)])
+    const controller = new AbortController();
+    Promise.all([
+      api.get(`/projects/${id}`, { signal: controller.signal }),
+      api.get(`/projects/${id}/comments`, { signal: controller.signal }),
+    ])
       .then(([p, c]) => {
         setProject(p.data.project);
         setComments(c.data.comments);
       })
       .catch((err) => {
+        if (controller.signal.aborted) return;
         if (err.response?.status === 404) setNotFound(true);
-        else toast.error("Could not load project");
+        else reportApiError(err, "Could not load project");
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [id]);
 
   const toggleLike = async () => {
@@ -51,7 +59,7 @@ export default function ProjectDetails() {
       const res = await api.post(`/projects/${id}/like`);
       setProject((p) => ({ ...p, isLiked: res.data.isLiked, likesCount: res.data.likesCount }));
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update like");
+      reportApiError(err, "Could not update like");
     }
   };
     const toggleFollow = async () => {
@@ -63,7 +71,7 @@ export default function ProjectDetails() {
         followersCount: res.data.followersCount,
       }));
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update follow");
+      reportApiError(err, "Could not update follow");
     }
   };
     const toggleSave = async () => {
@@ -72,7 +80,7 @@ export default function ProjectDetails() {
       setProject((p) => ({ ...p, isSaved: res.data.isSaved }));
       toast.success(res.data.isSaved ? "Saved" : "Removed from saved");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not save project");
+      reportApiError(err, "Could not save project");
     }
   };
 
@@ -104,7 +112,7 @@ export default function ProjectDetails() {
       }
       navigate(`/messages/${conversationId}`);
     } catch (error) {
-      toast.error(error.response?.data?.message || "Could not open team chat");
+      reportApiError(error, "Could not open team chat");
     }
   };
 
@@ -115,7 +123,7 @@ export default function ProjectDetails() {
       setProject((p) => ({ ...p, commentsCount: p.commentsCount + 1 }));
       return true;
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not post comment");
+      reportApiError(err, "Could not post comment");
       return false;
     }
   };
@@ -138,7 +146,7 @@ export default function ProjectDetails() {
       setProject((p) => ({ ...p, commentsCount: p.commentsCount - res.data.removed }));
       toast.success("Comment deleted");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not delete comment");
+      reportApiError(err, "Could not delete comment");
     }
   };
 
@@ -151,7 +159,7 @@ export default function ProjectDetails() {
         )
       );
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not like comment");
+      reportApiError(err, "Could not like comment");
     }
   };
 

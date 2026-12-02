@@ -1,16 +1,26 @@
 import express from "express";
+import rateLimit from "express-rate-limit";
 import multer from "multer";
 import { uploadImage } from "../controllers/uploadController.js";
 import { protect } from "../middleware/auth.js";
 
 const router = express.Router();
+const uploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => String(req.user._id),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many uploads. Please try again later." },
+});
+const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith("image/")) return cb(null, true);
-    cb(new Error("Only image files are allowed"));
+    if (allowedImageTypes.has(file.mimetype)) return cb(null, true);
+    cb(new Error("Only JPEG, PNG, or WebP images are allowed"));
   },
 });
 
@@ -25,6 +35,6 @@ const receiveImage = (req, res, next) => {
   });
 };
 
-router.post("/", protect, receiveImage, uploadImage);
+router.post("/", protect, uploadLimiter, receiveImage, uploadImage);
 
 export default router;

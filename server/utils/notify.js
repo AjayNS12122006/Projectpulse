@@ -15,6 +15,6 @@ export const notify = async ({ recipient, sender, type, project = null, message 
 
     await Notification.create({ recipient, sender, type, project, message });
   } catch (error) {
-    console.error("Notification failed:", error.message);
+    console.error("Notification failed");
   }
 };

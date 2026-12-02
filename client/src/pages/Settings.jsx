@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Sun, Moon } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { applyTheme, getTheme } from "../utils/theme.js";
 
@@ -33,7 +33,7 @@ export default function Settings() {
       toast.success("Password updated");
       setForm({ currentPassword: "", newPassword: "", confirm: "" });
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update password");
+      reportApiError(err, "Could not update password");
     } finally {
       setSaving(false);
     }

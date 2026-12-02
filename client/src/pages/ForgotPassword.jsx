@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import toast from "react-hot-toast";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -21,7 +20,7 @@ export default function ForgotPassword() {
     } catch (err) {
       const msg = err.response?.data?.message || "Could not send reset link";
       setError(msg);
-      toast.error(msg);
+      reportApiError(err, msg);
     } finally {
       setSubmitting(false);
     }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import AppLayout from "../components/AppLayout.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { CATEGORIES, STATUSES } from "../utils/constants.js";
 import ImageUpload from "../components/ImageUpload.jsx";
 const Field = ({ label, hint, children }) => (
@@ -36,7 +36,7 @@ export default function CreateProject() {
       installCommand: "npm install",
       envExample: "PORT=5000\nJWT_SECRET=your-secret-key",
       runCommand: "npm run dev",
-      openUrl: "http://localhost:5173",
+      openUrl: "",
       notes: "Never commit real secrets and keep local environment values private.",
       dockerCommand: "",
     },
@@ -79,7 +79,7 @@ export default function CreateProject() {
       toast.success("Project published!");
       navigate("/home");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not create project");
+      reportApiError(err, "Could not create project");
     } finally {
       setSubmitting(false);
     }
@@ -188,7 +188,7 @@ export default function CreateProject() {
                   <input name="runGuide.runCommand" value={form.runGuide.runCommand} onChange={handleChange} maxLength={300} placeholder="npm run dev" className="input" />
                 </Field>
                 <Field label="Open URL">
-                  <input name="runGuide.openUrl" value={form.runGuide.openUrl} onChange={handleChange} maxLength={300} placeholder="http://localhost:5173" className="input" />
+                  <input name="runGuide.openUrl" value={form.runGuide.openUrl} onChange={handleChange} maxLength={300} placeholder="Where to open the running app" className="input" />
                 </Field>
                 <Field label="Docker command (optional)">
                   <input name="runGuide.dockerCommand" value={form.runGuide.dockerCommand} onChange={handleChange} maxLength={300} placeholder="docker compose up" className="input" />

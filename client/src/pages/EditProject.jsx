@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Trash2 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { CATEGORIES, STATUSES } from "../utils/constants.js";
 import ImageUpload from "../components/ImageUpload.jsx";
@@ -26,9 +26,11 @@ export default function EditProject() {
   const [showRunGuide, setShowRunGuide] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
     api
-      .get(`/projects/${id}`)
+      .get(`/projects/${id}`, { signal: controller.signal })
       .then((res) => {
+        if (controller.signal.aborted) return;
         const p = res.data.project;
         if (String(p.owner?._id) !== String(user._id)) {
           setAllowed(false);
@@ -53,14 +55,22 @@ export default function EditProject() {
             installCommand: p.runGuide?.installCommand || "npm install",
             envExample: p.runGuide?.envExample || "",
             runCommand: p.runGuide?.runCommand || "npm run dev",
-            openUrl: p.runGuide?.openUrl || "http://localhost:5173",
+            openUrl: p.runGuide?.openUrl || "",
             notes: p.runGuide?.notes || "",
             dockerCommand: p.runGuide?.dockerCommand || "",
           },
         });
       })
-      .catch(() => setAllowed(false))
-      .finally(() => setLoading(false));
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setAllowed(false);
+          reportApiError(error, "Could not load project");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [id, user._id]);
 
   const handleChange = (e) => {
@@ -100,7 +110,7 @@ export default function EditProject() {
       toast.success("Project updated");
       navigate(`/projects/${id}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update project");
+      reportApiError(err, "Could not update project");
     } finally {
       setSaving(false);
     }
@@ -113,7 +123,7 @@ export default function EditProject() {
       toast.success("Project deleted");
       navigate("/my-projects");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not delete project");
+      reportApiError(err, "Could not delete project");
     }
   };
 
@@ -237,7 +247,7 @@ export default function EditProject() {
                   <input name="runGuide.runCommand" value={form.runGuide.runCommand} onChange={handleChange} maxLength={300} placeholder="npm run dev" className="input" />
                 </Field>
                 <Field label="Open URL">
-                  <input name="runGuide.openUrl" value={form.runGuide.openUrl} onChange={handleChange} maxLength={300} placeholder="http://localhost:5173" className="input" />
+                  <input name="runGuide.openUrl" value={form.runGuide.openUrl} onChange={handleChange} maxLength={300} placeholder="Where to open the running app" className="input" />
                 </Field>
                 <Field label="Docker command (optional)">
                   <input name="runGuide.dockerCommand" value={form.runGuide.dockerCommand} onChange={handleChange} maxLength={300} placeholder="docker compose up" className="input" />

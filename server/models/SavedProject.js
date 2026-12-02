@@ -10,5 +10,6 @@ const savedSchema = new mongoose.Schema(
 
 // One user can save a project only once
 savedSchema.index({ user: 1, project: 1 }, { unique: true });
+savedSchema.index({ user: 1, createdAt: -1 });
 
 export default mongoose.model("SavedProject", savedSchema);

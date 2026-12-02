@@ -13,4 +13,6 @@ const updateSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+updateSchema.index({ project: 1, createdAt: -1 });
+
 export default mongoose.model("ProjectUpdate", updateSchema);

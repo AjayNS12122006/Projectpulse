@@ -29,16 +29,24 @@ export const toggleSave = async (req, res, next) => {
 
 export const listSaved = async (req, res, next) => {
   try {
-    const saved = await SavedProject.find({ user: req.user._id })
-      .sort({ createdAt: -1 })
-      .populate({ path: "project", populate: { path: "owner", select: OWNER_FIELDS } });
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 30, 50);
+    const filter = { user: req.user._id };
+    const [saved, total] = await Promise.all([
+      SavedProject.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate({ path: "project", populate: { path: "owner", select: OWNER_FIELDS } }),
+      SavedProject.countDocuments(filter),
+    ]);
 
     // Skip projects that were deleted after being saved
     const projects = saved
       .filter((s) => s.project)
       .map((s) => ({ ...format(s.project, req.user._id), isSaved: true }));
 
-    res.json({ projects });
+    res.json({ projects, page, pages: Math.ceil(total / limit), total });
   } catch (error) {
     next(error);
   }

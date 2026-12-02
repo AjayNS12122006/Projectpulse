@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import toast from "react-hot-toast";
 import AppLayout from "../components/AppLayout.jsx";
 import ProjectCard from "../components/ProjectCard.jsx";
 import UserCard from "../components/UserCard.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 
 export default function Search() {
   const [params] = useSearchParams();
@@ -16,20 +15,33 @@ export default function Search() {
 
   useEffect(() => {
     if (!q) {
+      setProjects([]);
+      setUsers([]);
       setLoading(false);
       return;
     }
     setLoading(true);
-    Promise.all([
-      api.get("/projects", { params: { q, limit: 20 } }),
-      api.get("/users", { params: { q, limit: 20 } }),
-    ])
-      .then(([p, u]) => {
-        setProjects(p.data.projects);
-        setUsers(u.data.users);
-      })
-      .catch(() => toast.error("Search failed"))
-      .finally(() => setLoading(false));
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      Promise.all([
+        api.get("/projects", { params: { q, limit: 20 }, signal: controller.signal }),
+        api.get("/users", { params: { q, limit: 20 }, signal: controller.signal }),
+      ])
+        .then(([p, u]) => {
+          setProjects(p.data.projects);
+          setUsers(u.data.users);
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) reportApiError(error, "Search failed");
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [q]);
 
   const tabs = [

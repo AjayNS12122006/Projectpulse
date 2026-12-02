@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Heart, Trash2, PlusCircle, X } from "lucide-react";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { timeAgo } from "../utils/helpers.js";
 
 const emptyForm = { title: "", description: "", progress: 0, technologies: "", images: "" };
@@ -24,11 +24,19 @@ export default function ProjectUpdates({ project, user }) {
   const [posting, setPosting] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
     api
-      .get(`/projects/${project._id}/updates`)
-      .then((res) => setUpdates(res.data.updates))
-      .catch(() => toast.error("Could not load updates"))
-      .finally(() => setLoading(false));
+      .get(`/projects/${project._id}/updates`, { signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted) setUpdates(res.data.updates);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) reportApiError(error, "Could not load updates");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [project._id]);
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -51,7 +59,7 @@ export default function ProjectUpdates({ project, user }) {
       setShowForm(false);
       toast.success("Update posted");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not post update");
+      reportApiError(err, "Could not post update");
     } finally {
       setPosting(false);
     }
@@ -66,7 +74,7 @@ export default function ProjectUpdates({ project, user }) {
         )
       );
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not like update");
+      reportApiError(err, "Could not like update");
     }
   };
 
@@ -77,7 +85,7 @@ export default function ProjectUpdates({ project, user }) {
       setUpdates((prev) => prev.filter((x) => x._id !== u._id));
       toast.success("Update deleted");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not delete update");
+      reportApiError(err, "Could not delete update");
     }
   };
 

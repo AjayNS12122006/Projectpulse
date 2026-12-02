@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import toast from "react-hot-toast";
 import {
   MapPin, GraduationCap, Code2, Link2, Globe, UserPlus, UserCheck, Pencil, MessageSquare,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import ProjectCard from "../components/ProjectCard.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { withProtocol } from "../utils/helpers.js";
 
 export default function Profile() {
@@ -21,20 +20,27 @@ export default function Profile() {
   useEffect(() => {
     setLoading(true);
     setNotFound(false);
+    const controller = new AbortController();
     api
-      .get(`/users/${username}`)
+      .get(`/users/${username}`, { signal: controller.signal })
       .then(async (res) => {
+        if (controller.signal.aborted) return;
         setProfile(res.data.user);
         const p = await api.get("/projects", {
           params: { owner: res.data.user._id, limit: 30 },
+          signal: controller.signal,
         });
-        setProjects(p.data.projects);
+        if (!controller.signal.aborted) setProjects(p.data.projects);
       })
       .catch((err) => {
+        if (controller.signal.aborted) return;
         if (err.response?.status === 404) setNotFound(true);
-        else toast.error("Could not load profile");
+        else reportApiError(err, "Could not load profile");
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [username]);
 
   const toggleFollow = async () => {
@@ -49,7 +55,7 @@ export default function Profile() {
         followersCount: res.data.followersCount,
       }));
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update follow");
+      reportApiError(err, "Could not update follow");
     } finally {
       setBusy(false);
     }
@@ -60,7 +66,7 @@ export default function Profile() {
       const response = await api.post("/chat/conversations/direct", { userId: profile._id });
       navigate(`/messages/${response.data.conversation._id}`);
     } catch (error) {
-      toast.error(error.response?.data?.message || "Could not start conversation");
+      reportApiError(error, "Could not start conversation");
     }
   };
 

@@ -45,4 +45,10 @@ userSchema.methods.matchPassword = function (entered) {
   return bcrypt.compare(entered, this.password);
 };
 
+userSchema.index({ followers: 1 });
+userSchema.index({ following: 1 });
+userSchema.index({ skills: 1 });
+userSchema.index({ college: 1 });
+userSchema.index({ experience: 1 });
+
 export default mongoose.model("User", userSchema);

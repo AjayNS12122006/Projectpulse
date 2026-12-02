@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Heart, MessageCircle, Users, UserPlus, Bookmark } from "lucide-react";
-import api from "../services/api.js";
-import { timeAgo, statusStyles, gradientFor } from "../utils/helpers.js";
+import { Heart, MessageCircle, Users, UserPlus, Bookmark, Trash2 } from "lucide-react";
+import api, { reportApiError } from "../services/api.js";
+import { timeAgo, gradientFor } from "../utils/helpers.js";
 import Avatar from "./Avatar.jsx";
 
-export default function ProjectCard({ project, onSaveChange }) {
+export default function ProjectCard({ project, onSaveChange, onDelete }) {
   const {
     _id, name, description, image, technologies = [], status, owner,
     likesCount, commentsCount, followersCount, lookingForMembers, createdAt,
@@ -21,80 +21,119 @@ export default function ProjectCard({ project, onSaveChange }) {
       toast.success(res.data.isSaved ? "Saved" : "Removed from saved");
       onSaveChange?.(_id, res.data.isSaved);
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not save project");
+      reportApiError(err, "Could not save project");
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm("Delete this project? Its comments, updates and suggestions will be removed too.")) return;
+    try {
+      await api.delete(`/projects/${_id}`);
+      toast.success("Project deleted");
+      onDelete?.(_id);
+    } catch (err) {
+      reportApiError(err, "Could not delete project");
     }
   };
 
   return (
-    <article className="card overflow-hidden transition hover:shadow-md">
-      {/* Header */}
-      <div className="flex items-center justify-between p-4">
-        <Link to={`/u/${owner?.username}`} className="flex items-center gap-3">
-          <Avatar user={owner} />
-          <div>
-            <p className="text-sm font-semibold leading-tight">{owner?.name}</p>
-            <p className="text-xs text-slate-500">
-              @{owner?.username} · {timeAgo(createdAt)}
-            </p>
-          </div>
-        </Link>
-        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[status]}`}>
-          {status}
-        </span>
+    <article className="card overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+      <div className="p-4 pb-0">
+        <div className="flex items-center justify-between gap-3">
+          <Link to={`/u/${owner?.username}`} className="flex min-w-0 items-center gap-2.5">
+            <Avatar user={owner} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold leading-tight text-[var(--text-main)]">{owner?.name}</p>
+              <p className="truncate text-[11px] text-[var(--text-muted)]">
+                @{owner?.username} · {timeAgo(createdAt)}
+              </p>
+            </div>
+          </Link>
+        </div>
       </div>
 
-      {/* Cover */}
-      <Link to={`/projects/${_id}`}>
+      <Link to={`/projects/${_id}`} className="relative block mt-3">
         {image ? (
-          <img src={image} alt={name} className="h-56 w-full object-cover" />
+          <img src={image} alt={name} className="h-32 w-full object-cover" />
         ) : (
-          <div className={`flex h-56 items-center justify-center bg-gradient-to-br ${gradientFor(name)}`}>
-            <span className="text-6xl font-bold text-white/80">{name?.[0]?.toUpperCase()}</span>
+          <div className={`relative flex h-32 items-center justify-center overflow-hidden bg-gradient-to-r ${gradientFor(name)}`}>
+            <span className="select-none text-[4rem] font-black leading-none tracking-[-0.08em] text-white/20">
+              {name?.[0]?.toUpperCase()}
+            </span>
+            <span className="absolute right-3 top-3 inline-flex items-center rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-slate-800 shadow-sm ring-1 ring-white/70">
+              {status}
+            </span>
           </div>
+        )}
+        {image && (
+          <span className="absolute right-3 top-3 inline-flex items-center rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-slate-800 shadow-sm ring-1 ring-white/70">
+            {status}
+          </span>
         )}
       </Link>
 
-      {/* Body */}
-      <div className="p-4">
+      <div className="p-4 pt-3">
         <div className="flex items-start justify-between gap-3">
-          <Link to={`/projects/${_id}`} className="text-lg font-semibold hover:text-indigo-600">
+          <Link to={`/projects/${_id}`} className="text-lg font-bold tracking-tight text-[var(--text-main)] hover:text-[var(--primary)]">
             {name}
           </Link>
           {lookingForMembers && (
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
-              <UserPlus size={13} /> Looking for team
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#CFE3E0] px-2 py-1 text-[10px] font-semibold text-[#3168A1]">
+              <UserPlus size={12} /> Looking for team
             </span>
           )}
         </div>
-        <p className="mt-1 text-sm text-slate-600">{description}</p>
+
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-[var(--text-muted)]">{description}</p>
 
         <div className="mt-3 flex flex-wrap gap-2">
           {technologies.slice(0, 5).map((t) => (
-            <span key={t} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+            <span key={t} className="rounded-full bg-[#CFE3E0]/60 px-2.5 py-1 text-[11px] font-medium text-[#1E4065] ring-1 ring-[#CFE3E0]">
               {t}
             </span>
           ))}
           {technologies.length > 5 && (
-            <span className="px-1 py-1 text-xs text-slate-500">+{technologies.length - 5}</span>
+            <span className="px-1 py-1 text-[11px] font-medium text-[var(--text-muted)]">+{technologies.length - 5}</span>
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-          <div className="flex items-center gap-5 text-sm text-slate-500">
-            <span className="flex items-center gap-1.5"><Heart size={17} /> {likesCount}</span>
-            <span className="flex items-center gap-1.5"><MessageCircle size={17} /> {commentsCount}</span>
-            <span className="flex items-center gap-1.5"><Users size={17} /> {followersCount}</span>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--border-color)] pt-3">
+          <div className="flex items-center gap-4 text-xs text-[var(--text-muted)] sm:gap-3.5">
+            <button type="button" className="flex items-center gap-1.5 transition hover:text-[var(--primary)]">
+              <Heart size={15} />
+              <span>{likesCount}</span>
+            </button>
+            <button type="button" className="flex items-center gap-1.5 transition hover:text-[var(--primary)]">
+              <MessageCircle size={15} />
+              <span>{commentsCount}</span>
+            </button>
+            <span className="flex items-center gap-1.5">
+              <Users size={15} />
+              <span>{followersCount}</span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {onDelete && (
+              <button
+                type="button"
+                onClick={handleDelete}
+                title="Delete project"
+                aria-label={`Delete ${name}`}
+                className="text-[var(--text-muted)] transition hover:text-red-600"
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
             <button
+              type="button"
               onClick={toggleSave}
               title={saved ? "Remove from saved" : "Save project"}
-              className={`transition hover:text-indigo-600 ${saved ? "text-indigo-600" : ""}`}
+              className={`transition hover:text-[var(--primary)] ${saved ? "text-[var(--primary)]" : "text-[var(--text-muted)]"}`}
             >
               <Bookmark size={17} fill={saved ? "currentColor" : "none"} />
             </button>
           </div>
-          <Link to={`/projects/${_id}`} className="text-sm font-semibold text-indigo-600 hover:underline">
-            View project
-          </Link>
         </div>
       </div>
     </article>

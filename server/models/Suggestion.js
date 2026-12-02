@@ -14,4 +14,6 @@ const suggestionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+suggestionSchema.index({ project: 1, createdAt: -1 });
+
 export default mongoose.model("Suggestion", suggestionSchema);
