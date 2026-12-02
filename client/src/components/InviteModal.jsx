@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { X } from "lucide-react";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function InviteModal({ person, onClose }) {
@@ -12,14 +12,21 @@ export default function InviteModal({ person, onClose }) {
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
     api
-      .get("/projects", { params: { owner: user._id, limit: 30 } })
+      .get("/projects", { params: { owner: user._id, limit: 30 }, signal: controller.signal })
       .then((res) => {
+        if (controller.signal.aborted) return;
         setProjects(res.data.projects);
         if (res.data.projects[0]) setSelected(res.data.projects[0]._id);
       })
-      .catch(() => toast.error("Could not load your projects"))
-      .finally(() => setLoading(false));
+      .catch((error) => {
+        if (!controller.signal.aborted) reportApiError(error, "Could not load your projects");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [user._id]);
 
   const send = async () => {
@@ -29,7 +36,7 @@ export default function InviteModal({ person, onClose }) {
       toast.success(`Invite sent to ${person.name}`);
       onClose();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not send invite");
+      reportApiError(err, "Could not send invite");
     } finally {
       setSending(false);
     }

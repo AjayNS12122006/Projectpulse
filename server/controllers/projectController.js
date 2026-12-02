@@ -14,8 +14,8 @@ const OWNER_FIELDS = "name username profileImage college";
 
 // Accepts an array or a comma-separated string, returns a clean array
 const toArray = (value) => {
-  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
-  if (typeof value === "string") return value.split(",").map((v) => v.trim()).filter(Boolean);
+  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean).slice(0, 30);
+  if (typeof value === "string") return value.split(",").map((v) => v.trim()).filter(Boolean).slice(0, 30);
   return [];
 };
 
@@ -43,6 +43,21 @@ const pickFields = (body) => {
   });
   if (body.technologies !== undefined) fields.technologies = toArray(body.technologies);
   if (body.requiredSkills !== undefined) fields.requiredSkills = toArray(body.requiredSkills);
+  if (body.runGuide !== undefined) {
+    const guide = body.runGuide || {};
+    fields.runGuide = {
+      prerequisites: Array.isArray(guide.prerequisites)
+        ? guide.prerequisites.map((item) => String(item).trim()).filter(Boolean).slice(0, 10)
+        : toArray(guide.prerequisites).slice(0, 10),
+      cloneCommand: String(guide.cloneCommand || "").trim().slice(0, 300),
+      installCommand: String(guide.installCommand || "").trim().slice(0, 300),
+      envExample: String(guide.envExample || "").trim().slice(0, 2000),
+      runCommand: String(guide.runCommand || "").trim().slice(0, 300),
+      openUrl: String(guide.openUrl || "").trim().slice(0, 300),
+      notes: String(guide.notes || "").trim().slice(0, 1000),
+      dockerCommand: String(guide.dockerCommand || "").trim().slice(0, 300),
+    };
+  }
   return fields;
 };
 
@@ -129,13 +144,13 @@ export const getProject = async (req, res, next) => {
     const project = await Project.findByIdAndUpdate(id, { $inc: { views: 1 } }, { new: true })
       .populate("owner", OWNER_FIELDS)
       .populate("teamMembers", OWNER_FIELDS);
-          await ProjectView.updateOne(
+    if (!project) return res.status(404).json({ message: "Project not found" });
+
+    await ProjectView.updateOne(
       { project: project._id, date: new Date().toISOString().slice(0, 10) },
       { $inc: { count: 1 } },
       { upsert: true }
     );
-
-    if (!project) return res.status(404).json({ message: "Project not found" });
 
     const isSaved = req.user
       ? !!(await SavedProject.exists({ user: req.user._id, project: project._id }))

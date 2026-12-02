@@ -30,6 +30,8 @@ const userSchema = new mongoose.Schema(
     experience: { type: String, enum: ["", "Beginner", "Intermediate", "Advanced"], default: "" },
     followers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     following: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    resetPasswordToken: { type: String, default: "", select: false },
+    resetPasswordExpires: { type: Date, default: null, select: false },
   },
   { timestamps: true }
 );
@@ -42,5 +44,11 @@ userSchema.pre("save", async function () {
 userSchema.methods.matchPassword = function (entered) {
   return bcrypt.compare(entered, this.password);
 };
+
+userSchema.index({ followers: 1 });
+userSchema.index({ following: 1 });
+userSchema.index({ skills: 1 });
+userSchema.index({ college: 1 });
+userSchema.index({ experience: 1 });
 
 export default mongoose.model("User", userSchema);

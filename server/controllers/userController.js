@@ -7,8 +7,8 @@ import { notify } from "../utils/notify.js";
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const toArray = (value) => {
-  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
-  if (typeof value === "string") return value.split(",").map((v) => v.trim()).filter(Boolean);
+  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean).slice(0, 30);
+  if (typeof value === "string") return value.split(",").map((v) => v.trim()).filter(Boolean).slice(0, 30);
   return [];
 };
 

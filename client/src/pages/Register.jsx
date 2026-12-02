@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { Users, Rocket, MessageCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import Logo from "../components/Logo.jsx";
+import { reportApiError } from "../services/api.js";
 
 export default function Register() {
   const { register } = useAuth();
@@ -22,12 +23,13 @@ export default function Register() {
     }
     setSubmitting(true);
     try {
-      const { confirmPassword, ...data } = form;
+      const data = { ...form };
+      delete data.confirmPassword;
       await register(data);
       toast.success("Account created!");
       navigate("/home");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Registration failed");
+      reportApiError(err, "Registration failed");
     } finally {
       setSubmitting(false);
     }

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { ImagePlus, X } from "lucide-react";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 
 export default function ImageUpload({ value, onChange, round = false }) {
   const inputRef = useRef(null);
@@ -23,7 +23,7 @@ export default function ImageUpload({ value, onChange, round = false }) {
       onChange(res.data.url);
       toast.success("Image uploaded");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Upload failed");
+      reportApiError(err, "Upload failed");
     } finally {
       setUploading(false);
     }

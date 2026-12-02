@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
 import { UserPlus } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import UserCard from "../components/UserCard.jsx";
 import InviteModal from "../components/InviteModal.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 
 export default function FindTeammates() {
   const [users, setUsers] = useState([]);
@@ -17,6 +16,7 @@ export default function FindTeammates() {
   // Wait 400ms after typing stops before searching
   useEffect(() => {
     setLoading(true);
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       const params = { limit: 30, excludeMe: "true" };
       if (filters.skill.trim()) params.skill = filters.skill.trim();
@@ -24,13 +24,20 @@ export default function FindTeammates() {
       if (filters.experience) params.experience = filters.experience;
 
       api
-        .get("/users", { params })
+        .get("/users", { params, signal: controller.signal })
         .then((res) => setUsers(res.data.users))
-        .catch(() => toast.error("Could not load developers"))
-        .finally(() => setLoading(false));
+        .catch((error) => {
+          if (!controller.signal.aborted) reportApiError(error, "Could not load developers");
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
     }, 400);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [filters]);
 
   return (

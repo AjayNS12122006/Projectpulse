@@ -6,7 +6,7 @@ import {
   Lightbulb, ChevronUp,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { timeAgo } from "../utils/helpers.js";
 
 const icons = {
@@ -36,19 +36,34 @@ export default function Notifications() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([api.get("/notifications"), api.get("/invites")])
+    const controller = new AbortController();
+    Promise.all([
+      api.get("/notifications", { signal: controller.signal }),
+      api.get("/invites", { signal: controller.signal }),
+    ])
       .then(([n, i]) => {
         setItems(n.data.notifications);
         setInvites(i.data.invites);
       })
-      .catch(() => toast.error("Could not load notifications"))
-      .finally(() => setLoading(false));
+      .catch((error) => {
+        if (!controller.signal.aborted) reportApiError(error, "Could not load notifications");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, []);
 
   const open = async (n) => {
     if (!n.read) {
       setItems((prev) => prev.map((x) => (x._id === n._id ? { ...x, read: true } : x)));
-      api.put(`/notifications/${n._id}/read`).then(refreshBell).catch(() => {});
+      try {
+        await api.put(`/notifications/${n._id}/read`);
+        refreshBell();
+      } catch (error) {
+        setItems((prev) => prev.map((x) => (x._id === n._id ? { ...x, read: false } : x)));
+        reportApiError(error, "Could not mark notification as read");
+      }
     }
     if (n.project?._id) navigate(`/projects/${n.project._id}`);
     else if (n.sender?.username) navigate(`/u/${n.sender.username}`);
@@ -59,8 +74,8 @@ export default function Notifications() {
       await api.put("/notifications/read-all");
       setItems((prev) => prev.map((x) => ({ ...x, read: true })));
       refreshBell();
-    } catch {
-      toast.error("Could not update notifications");
+    } catch (error) {
+      reportApiError(error, "Could not update notifications");
     }
   };
 
@@ -75,7 +90,7 @@ export default function Notifications() {
         toast.success("Invite declined");
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not answer invite");
+      reportApiError(err, "Could not answer invite");
     }
   };
 

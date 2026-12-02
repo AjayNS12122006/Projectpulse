@@ -16,5 +16,6 @@ const joinRequestSchema = new mongoose.Schema(
 
 // One request per user per project
 joinRequestSchema.index({ project: 1, user: 1 }, { unique: true });
+joinRequestSchema.index({ project: 1, status: 1, createdAt: -1 });
 
 export default mongoose.model("JoinRequest", joinRequestSchema);

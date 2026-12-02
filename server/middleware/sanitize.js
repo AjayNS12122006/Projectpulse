@@ -8,7 +8,7 @@ const hasOperator = (value) => {
 };
 
 const sanitize = (req, res, next) => {
-  if (hasOperator(req.body) || hasOperator(req.query)) {
+  if (hasOperator(req.body) || hasOperator(req.query) || hasOperator(req.params)) {
     return res.status(400).json({ message: "Invalid input" });
   }
   next();

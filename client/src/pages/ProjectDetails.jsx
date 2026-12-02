@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft, Bookmark, BarChart3, Pencil,
+  Heart, MessageCircle, Users, Share2, Code2, ExternalLink, Eye, UserPlus, UserCheck, ArrowLeft, Bookmark, BarChart3, MessagesSquare,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import Comment from "../components/Comment.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { timeAgo, statusStyles, gradientFor } from "../utils/helpers.js";
 import JoinSection from "../components/JoinSection.jsx";
@@ -23,6 +23,7 @@ const Chip = ({ children }) => (
 
 export default function ProjectDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [project, setProject] = useState(null);
   const [comments, setComments] = useState([]);
@@ -33,16 +34,24 @@ export default function ProjectDetails() {
 
   useEffect(() => {
     setLoading(true);
-    Promise.all([api.get(`/projects/${id}`), api.get(`/projects/${id}/comments`)])
+    const controller = new AbortController();
+    Promise.all([
+      api.get(`/projects/${id}`, { signal: controller.signal }),
+      api.get(`/projects/${id}/comments`, { signal: controller.signal }),
+    ])
       .then(([p, c]) => {
         setProject(p.data.project);
         setComments(c.data.comments);
       })
       .catch((err) => {
+        if (controller.signal.aborted) return;
         if (err.response?.status === 404) setNotFound(true);
-        else toast.error("Could not load project");
+        else reportApiError(err, "Could not load project");
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [id]);
 
   const toggleLike = async () => {
@@ -50,7 +59,7 @@ export default function ProjectDetails() {
       const res = await api.post(`/projects/${id}/like`);
       setProject((p) => ({ ...p, isLiked: res.data.isLiked, likesCount: res.data.likesCount }));
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update like");
+      reportApiError(err, "Could not update like");
     }
   };
     const toggleFollow = async () => {
@@ -62,7 +71,7 @@ export default function ProjectDetails() {
         followersCount: res.data.followersCount,
       }));
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update follow");
+      reportApiError(err, "Could not update follow");
     }
   };
     const toggleSave = async () => {
@@ -71,13 +80,40 @@ export default function ProjectDetails() {
       setProject((p) => ({ ...p, isSaved: res.data.isSaved }));
       toast.success(res.data.isSaved ? "Saved" : "Removed from saved");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not save project");
+      reportApiError(err, "Could not save project");
     }
   };
 
   const share = async () => {
     await navigator.clipboard.writeText(window.location.href);
     toast.success("Link copied");
+  };
+
+  const copyValue = async (value, label) => {
+    try {
+      await navigator.clipboard.writeText(value || "");
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error(`Could not copy ${label.toLowerCase()}`);
+    }
+  };
+
+  const scrollToRunGuide = () => {
+    document.getElementById("run-guide")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const openTeamChat = async (shareProject = false) => {
+    try {
+      const response = await api.get(`/chat/conversations/project/${id}`);
+      const conversationId = response.data.conversation._id;
+      if (shareProject) {
+        await api.post(`/chat/conversations/${conversationId}/messages`, { attachment: project._id });
+        toast.success("Project shared to team chat");
+      }
+      navigate(`/messages/${conversationId}`);
+    } catch (error) {
+      reportApiError(error, "Could not open team chat");
+    }
   };
 
   const addComment = async (content, parentComment = null) => {
@@ -87,7 +123,7 @@ export default function ProjectDetails() {
       setProject((p) => ({ ...p, commentsCount: p.commentsCount + 1 }));
       return true;
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not post comment");
+      reportApiError(err, "Could not post comment");
       return false;
     }
   };
@@ -110,7 +146,7 @@ export default function ProjectDetails() {
       setProject((p) => ({ ...p, commentsCount: p.commentsCount - res.data.removed }));
       toast.success("Comment deleted");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not delete comment");
+      reportApiError(err, "Could not delete comment");
     }
   };
 
@@ -123,7 +159,7 @@ export default function ProjectDetails() {
         )
       );
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not like comment");
+      reportApiError(err, "Could not like comment");
     }
   };
 
@@ -148,6 +184,9 @@ export default function ProjectDetails() {
 
   const topLevel = comments.filter((c) => !c.parentComment);
   const repliesOf = (cid) => comments.filter((c) => c.parentComment === cid);
+  const isProjectMember =
+    String(project.owner?._id) === String(user?._id) ||
+    project.teamMembers?.some((member) => String(member?._id || member) === String(user?._id));
 
   return (
     <AppLayout>
@@ -216,9 +255,22 @@ export default function ProjectDetails() {
                 <Bookmark size={17} fill={project.isSaved ? "currentColor" : "none"} />
                 {project.isSaved ? "Saved" : "Save"}
               </button>
-              <button onClick={share} className="btn-secondary">
-                <Share2 size={17} /> Share
+                            <button onClick={scrollToRunGuide} className="btn-secondary">
+                              <Code2 size={17} /> Run locally
               </button>
+                            <button onClick={share} className="btn-secondary">
+                              <Share2 size={17} /> Share
+                            </button>
+              {isProjectMember && (
+                <>
+                  <button onClick={() => openTeamChat()} className="btn-secondary">
+                    <MessagesSquare size={17} /> Open team chat
+                  </button>
+                  <button onClick={() => openTeamChat(true)} className="btn-secondary">
+                    <MessageCircle size={17} /> Share to chat
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -250,6 +302,74 @@ export default function ProjectDetails() {
           <p className="mt-2 text-slate-600">{project.description}</p>
           {project.details && (
             <p className="mt-3 whitespace-pre-wrap text-slate-600">{project.details}</p>
+          )}
+
+          {project.runGuide && Object.values(project.runGuide).some((value) => {
+            if (Array.isArray(value)) return value.length > 0;
+            return typeof value === "string" && value.trim();
+          }) && (
+            <div id="run-guide" className="mt-6 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold text-indigo-900">Run locally</h2>
+                <button type="button" onClick={() => copyValue(project.runGuide.cloneCommand || "", "Clone command")} className="btn-secondary px-3 py-1.5 text-xs">
+                  Copy clone command
+                </button>
+              </div>
+              <p className="mt-2 text-sm text-slate-600">Never run, build, or execute uploaded code on the server. Use this guide to run it locally on your machine.</p>
+
+              <ol className="mt-4 space-y-3 text-sm text-slate-700">
+                {project.runGuide.prerequisites?.length > 0 && (
+                  <li>
+                    <span className="font-semibold">1.</span> Install prerequisites: {project.runGuide.prerequisites.join(", ")}
+                  </li>
+                )}
+                {project.runGuide.cloneCommand && (
+                  <li>
+                    <span className="font-semibold">{project.runGuide.prerequisites?.length ? "2" : "1"}.</span>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="flex-1 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-100">{project.runGuide.cloneCommand}</code>
+                      <button type="button" onClick={() => copyValue(project.runGuide.cloneCommand, "Clone command")} className="btn-secondary px-2 py-1.5 text-xs">Copy</button>
+                    </div>
+                  </li>
+                )}
+                {project.runGuide.installCommand && (
+                  <li>
+                    <span className="font-semibold">{project.runGuide.prerequisites?.length || project.runGuide.cloneCommand ? (project.runGuide.cloneCommand ? "3" : "2") : "1"}.</span>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="flex-1 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-100">{project.runGuide.installCommand}</code>
+                      <button type="button" onClick={() => copyValue(project.runGuide.installCommand, "Install command")} className="btn-secondary px-2 py-1.5 text-xs">Copy</button>
+                    </div>
+                  </li>
+                )}
+                {project.runGuide.envExample && (
+                  <li>
+                    <span className="font-semibold">Environment</span>
+                    <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs leading-6 text-slate-100">{project.runGuide.envExample}</pre>
+                  </li>
+                )}
+                {project.runGuide.runCommand && (
+                  <li>
+                    <span className="font-semibold">Run</span>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="flex-1 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-100">{project.runGuide.runCommand}</code>
+                      <button type="button" onClick={() => copyValue(project.runGuide.runCommand, "Run command")} className="btn-secondary px-2 py-1.5 text-xs">Copy</button>
+                    </div>
+                  </li>
+                )}
+                {project.runGuide.openUrl && (
+                  <li>
+                    <span className="font-semibold">Open</span>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="flex-1 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-100">{project.runGuide.openUrl}</code>
+                      <button type="button" onClick={() => copyValue(project.runGuide.openUrl, "Open URL")} className="btn-secondary px-2 py-1.5 text-xs">Copy</button>
+                    </div>
+                  </li>
+                )}
+              </ol>
+
+              {project.runGuide.notes && <p className="mt-4 text-xs text-slate-600">{project.runGuide.notes}</p>}
+              <p className="mt-3 text-xs font-medium text-amber-700">Never commit real secrets.</p>
+            </div>
           )}
 
           {project.technologies?.length > 0 && (

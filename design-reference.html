@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProjectPulse - Collaborative Tech Hub</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        colors: {
+                            brand: {
+                                50: '#F7F5EE',
+                                100: '#CFE3E0',
+                                200: '#B2D5D1',
+                                300: '#8EBEC8',
+                                400: '#66A3BF',
+                                500: '#4082B0',
+                                600: '#3168A1',
+                                700: '#265382',
+                                800: '#1E4065',
+                                900: '#152C47',
+                            },
+                            cream: {
+                                50: '#FAFAF7',
+                                100: '#F7F5EE',
+                                200: '#EFECE1',
+                                300: '#E2DDD0',
+                            },
+                            mint: {
+                                50: '#F2F8F7',
+                                100: '#CFE3E0',
+                                200: '#A9CECA',
+                            }
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg-page: #F7F5EE;
+            --bg-card: #FFFFFF;
+            --border-color: #E2DDD0;
+            --primary: #3168A1;
+            --primary-hover: #265382;
+            --accent-blue: #66A3BF;
+            --soft-mint: #CFE3E0;
+            --text-main: #1C2833;
+            --text-muted: #566573;
+        }
+
+        .dark {
+            --bg-page: #0F172A;
+            --bg-card: #1E293B;
+            --border-color: #334155;
+            --primary: #4082B0;
+            --primary-hover: #66A3BF;
+            --accent-blue: #66A3BF;
+            --soft-mint: #1E3A40;
+            --text-main: #F1F5F9;
+            --text-muted: #94A3B8;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .card-bg {
+            background-color: var(--bg-card);
+            border-color: var(--border-color);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(102, 163, 191, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(49, 104, 161, 0.7);
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col md:flex-row">
+
+    <!-- Sidebar Navigation for Desktop -->
+    <aside id="sidebar" class="hidden md:flex flex-col w-64 border-r border-[var(--border-color)] card-bg justify-between p-4 z-20 shrink-0">
+        <div>
+            <!-- Logo -->
+            <div class="flex items-center space-x-3 px-3 py-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#3168A1] to-[#66A3BF] flex items-center justify-center text-white font-bold text-xl shadow-md">
+                    P
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-tight text-gray-900 dark:text-white">Project<span class="text-[#3168A1] dark:text-[#66A3BF]">Pulse</span></h1>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Collaboration Hub</p>
+                </div>
+            </div>
+
+            <!-- Primary CTA Button -->
+            <button onclick="openModal('new-project-modal')" class="w-full bg-[#3168A1] hover:bg-[#265382] text-white font-medium py-2.5 px-4 rounded-xl flex items-center justify-center space-x-2 transition-all shadow-md shadow-[#3168A1]/20 mb-6">
+                <i class="fa-solid fa-plus font-bold"></i>
+                <span>New Project</span>
+            </button>
+
+            <!-- Navigation Links -->
+            <nav class="space-y-1.5" id="sidebar-nav">
+                <!-- Dynamic Navigation JavaScript injects here -->
+            </nav>
+        </div>
+
+        <!-- Sidebar Profile Section -->
+        <div class="pt-4 border-t border-[var(--border-color)]">
+            <div class="flex items-center justify-between p-2 rounded-xl hover:bg-[#CFE3E0]/30 dark:hover:bg-gray-800/60 transition-colors">
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('profile')">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150" alt="Ajay N S" class="w-9 h-9 rounded-full object-cover ring-2 ring-[#66A3BF]">
+                    <div class="text-sm">
+                        <p class="font-semibold leading-none text-gray-900 dark:text-gray-100">Ajay N S</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Full Stack Dev</p>
+                    </div>
+                </div>
+                <button onclick="toggleDarkMode()" class="p-2 text-gray-500 dark:text-gray-400 hover:text-[#3168A1] dark:hover:text-[#66A3BF] rounded-lg transition-colors" title="Toggle Theme">
+                    <i class="fa-solid fa-moon dark:hidden"></i>
+                    <i class="fa-solid fa-sun hidden dark:block text-amber-400"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Mobile Drawer Container -->
+    <div id="mobile-drawer" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden backdrop-blur-sm transition-opacity opacity-0" onclick="toggleMobileDrawer()">
+        <div class="w-72 bg-[var(--bg-card)] h-full p-4 flex flex-col justify-between shadow-2xl transform -translate-x-full transition-transform duration-300" onclick="event.stopPropagation()">
+            <div>
+                <div class="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-color)]">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-[#3168A1] flex items-center justify-center text-white font-bold">P</div>
+                        <span class="font-bold text-lg text-gray-900 dark:text-white">ProjectPulse</span>
+                    </div>
+                    <button onclick="toggleMobileDrawer()" class="p-2 text-gray-500 hover:text-gray-700">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+                <button onclick="toggleMobileDrawer(); openModal('new-project-modal')" class="w-full bg-[#3168A1] text-white font-medium py-2.5 px-4 rounded-xl flex items-center justify-center space-x-2 mb-4">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>New Project</span>
+                </button>
+                <nav class="space-y-1.5" id="mobile-drawer-nav">
+                    <!-- Mobile Nav Items JS -->
+                </nav>
+            </div>
+            <div class="pt-4 border-t border-[var(--border-color)] flex items-center justify-between">
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="toggleMobileDrawer(); switchTab('profile')">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150" alt="Ajay" class="w-9 h-9 rounded-full object-cover">
+                    <div>
+                        <p class="font-medium text-sm text-gray-900 dark:text-white">Ajay N S</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">@ajayns</p>
+                    </div>
+                </div>
+                <button onclick="toggleDarkMode()" class="p-2 text-gray-500 dark:text-gray-400">
+                    <i class="fa-solid fa-moon dark:hidden"></i>
+                    <i class="fa-solid fa-sun hidden dark:block text-amber-400"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        <!-- Header Bar -->
+        <header class="h-16 border-b border-[var(--border-color)] card-bg px-4 md:px-6 flex items-center justify-between shrink-0 z-10">
+            <div class="flex items-center space-x-3">
+                <button id="mobile-menu-btn" onclick="toggleMobileDrawer()" class="md:hidden p-2 text-gray-600 dark:text-gray-300 hover:bg-[#CFE3E0]/40 rounded-lg">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+                <!-- Search Box -->
+                <div class="relative w-48 sm:w-72 md:w-80">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                    <input type="text" id="global-search" onkeyup="handleGlobalSearch(event)" placeholder="Search projects, skills, members..." class="w-full pl-9 pr-4 py-2 text-sm rounded-xl bg-[#F7F5EE]/80 dark:bg-gray-800 border border-[var(--border-color)] focus:outline-none focus:ring-2 focus:ring-[#3168A1] dark:focus:ring-[#66A3BF] transition-all">
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2 sm:space-x-4">
+                <!-- Notifications Bell -->
+                <button onclick="switchTab('notifications')" class="relative p-2 text-gray-600 dark:text-gray-300 hover:bg-[#CFE3E0]/40 dark:hover:bg-gray-800 rounded-xl transition-colors">
+                    <i class="fa-regular fa-bell text-lg"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-[#3168A1] rounded-full ring-2 ring-white dark:ring-gray-900"></span>
+                </button>
+
+                <!-- Mobile Theme Toggle -->
+                <button onclick="toggleDarkMode()" class="md:hidden p-2 text-gray-600 dark:text-gray-300 hover:bg-[#CFE3E0]/40 rounded-xl">
+                    <i class="fa-solid fa-moon dark:hidden"></i>
+                    <i class="fa-solid fa-sun hidden dark:block text-amber-400"></i>
+                </button>
+
+                <!-- User Quick Avatar -->
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150" alt="Ajay" onclick="switchTab('profile')" class="w-8 h-8 rounded-full object-cover cursor-pointer ring-2 ring-[#3168A1] md:hidden">
+            </div>
+        </header>
+
+        <!-- Dynamic Main Scrollable View Area -->
+        <div id="content-container" class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 pb-20 md:pb-8">
+            <!-- Dynamic Content Tab sections populated via JS -->
+        </div>
+
+        <!-- Mobile Bottom Navigation Bar -->
+        <div class="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--bg-card)] border-t border-[var(--border-color)] px-4 py-2 flex justify-around items-center z-30 shadow-lg">
+            <button onclick="switchTab('dashboard')" class="flex flex-col items-center text-xs text-[#3168A1] dark:text-[#66A3BF]">
+                <i class="fa-solid fa-gauge-high text-base mb-1"></i>
+                <span>Home</span>
+            </button>
+            <button onclick="switchTab('explore')" class="flex flex-col items-center text-xs text-gray-500 dark:text-gray-400">
+                <i class="fa-solid fa-compass text-base mb-1"></i>
+                <span>Explore</span>
+            </button>
+            <button onclick="openModal('new-project-modal')" class="flex flex-col items-center text-xs text-white bg-[#3168A1] p-3 rounded-full -mt-6 shadow-md">
+                <i class="fa-solid fa-plus text-base"></i>
+            </button>
+            <button onclick="switchTab('teammates')" class="flex flex-col items-center text-xs text-gray-500 dark:text-gray-400">
+                <i class="fa-solid fa-users text-base mb-1"></i>
+                <span>Team</span>
+            </button>
+            <button onclick="switchTab('profile')" class="flex flex-col items-center text-xs text-gray-500 dark:text-gray-400">
+                <i class="fa-solid fa-user-pen text-base mb-1"></i>
+                <span>Profile</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- New Project Modal -->
+    <div id="new-project-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-[var(--bg-card)] rounded-2xl max-w-lg w-full border border-[var(--border-color)] shadow-2xl p-6 relative animate-in fade-in zoom-in duration-200">
+            <button onclick="closeModal('new-project-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-1">Create New Project</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Share your project with the developer community.</p>
+            
+            <form id="create-project-form" onsubmit="handleCreateProject(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1">Project Name</label>
+                    <input type="text" required placeholder="e.g. HealthPulse Analytics" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border-color)] bg-transparent focus:outline-none focus:ring-2 focus:ring-[#3168A1]">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1">Category</label>
+                    <select class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border-color)] bg-transparent focus:outline-none focus:ring-2 focus:ring-[#3168A1]">
+                        <option value="Web Development">Web Development</option>
+                        <option value="Mobile Development">Mobile Development</option>
+                        <option value="AI/ML">AI/ML</option>
+                        <option value="Cloud">Cloud</option>
+                        <option value="Data Science">Data Science</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1">Description</label>
+                    <textarea rows="3" required placeholder="Short summary of what you are building..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border-color)] bg-transparent focus:outline-none focus:ring-2 focus:ring-[#3168A1]"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1">Tech Stack (comma separated)</label>
+                    <input type="text" placeholder="React, Node.js, Tailwind CSS" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border-color)] bg-transparent focus:outline-none focus:ring-2 focus:ring-[#3168A1]">
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" onclick="closeModal('new-project-modal')" class="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl">Cancel</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-[#3168A1] hover:bg-[#265382] rounded-xl shadow-md">Publish Project</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-[#3168A1] text-white px-5 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center space-x-3">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="toast-message">Action completed successfully!</span>
+    </div>
+
+    <script>
+        // Application State
+        let activeTab = 'dashboard';
+        let projects = [
+            {
+                id: 1,
+                title: 'Ariya',
+                author: 'Ajay N S',
+                authorHandle: '@ajayns',
+                time: '5 days ago',
+                status: 'In Development',
+                description: 'ntg - Capstone AI developer feedback platform.',
+                bannerBg: 'from-orange-500 to-red-500',
+                initial: 'A',
+                likes: 0,
+                comments: 3,
+                teamSize: 0,
+                lookingForTeam: true,
+                saved: false,
+                category: 'AI/ML'
+            },
+            {
+                id: 2,
+                title: 'Safety Walk',
+                author: 'Siddharth R',
+                authorHandle: '@siddharth',
+                time: '7 days ago',
+                status: 'Idea',
+                description: 'A mobile app that shares safe walking routes with real-time community alerts.',
+                bannerBg: 'from-emerald-400 to-teal-600',
+                initial: 'S',
+                tags: ['Flutter', 'Firebase'],
+                likes: 2,
+                comments: 0,
+                teamSize: 0,
+                lookingForTeam: false,
+                saved: true,
+                category: 'Mobile Development'
+            },
+            {
+                id: 3,
+                title: 'DevPulse CI/CD',
+                author: 'Maya Chen',
+                authorHandle: '@mayac',
+                time: '2 days ago',
+                status: 'Active',
+                description: 'Continuous Integration dashboard for student team projects.',
+                bannerBg: 'from-blue-500 to-indigo-600',
+                initial: 'D',
+                tags: ['React', 'Docker', 'Tailwind'],
+                likes: 14,
+                comments: 5,
+                teamSize: 3,
+                lookingForTeam: true,
+                saved: false,
+                category: 'Web Development'
+            }
+        ];
+
+        let teammates = [
+            { name: 'Priya Sharma', role: 'Full Stack Engineer', skills: ['React', 'Node.js', 'PostgreSQL'], college: 'Sri Shakthi Institute', exp: '2+ years' },
+            { name: 'Karthik Raja', role: 'UI/UX Designer', skills: ['Figma', 'Tailwind CSS', 'Prototyping'], college: 'PSG Tech', exp: '1+ year' },
+            { name: 'Ananya Verma', role: 'Data Scientist', skills: ['Python', 'TensorFlow', 'Pandas'], college: 'IIT Madras', exp: '3+ years' }
+        ];
+
+        let notifications = [
+            { id: 1, text: 'Siddharth R bookmarked your project Ariya', time: '10 mins ago', read: false },
+            { id: 2, text: 'New team join request for Safety Walk', time: '2 hours ago', read: false },
+            { id: 3, text: 'Welcome to ProjectPulse Collaboration Hub!', time: '1 day ago', read: true }
+        ];
+
+        // System Initialization
+        window.onload = function() {
+            renderNav();
+            renderContent();
+        };
+
+        // Navigation Switching Logic
+        function switchTab(tabId) {
+            activeTab = tabId;
+            renderNav();
+            renderContent();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Render Navbars
+        function renderNav() {
+            const nav = document.getElementById('sidebar-nav');
+            const mobileNav = document.getElementById('mobile-drawer-nav');
+            
+            const navItems = [
+                { id: 'dashboard', label: 'Home', icon: 'fa-house' },
+                { id: 'explore', label: 'Explore Projects', icon: 'fa-compass' },
+                { id: 'my-projects', label: 'My Projects', icon: 'fa-folder-closed' },
+                { id: 'saved', label: 'Saved Items', icon: 'fa-bookmark' },
+                { id: 'teammates', label: 'Find Teammates', icon: 'fa-users' },
+                { id: 'notifications', label: 'Notifications', icon: 'fa-bell' },
+                { id: 'profile', label: 'Edit Profile', icon: 'fa-user-pen' },
+                { id: 'settings', label: 'Settings', icon: 'fa-gear' },
+            ];
+
+            const buildHTML = (item) => {
+                const isActive = activeTab === item.id;
+                const activeClasses = isActive 
+                    ? 'bg-[#3168A1] text-white shadow-sm font-medium' 
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-[#CFE3E0]/40 dark:hover:bg-gray-800';
+                
+                return `
+                    <button onclick="switchTab('${item.id}')" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm transition-all ${activeClasses}">
+                        <i class="fa-solid ${item.icon} w-5 text-center ${isActive ? 'text-white' : 'text-[#66A3BF]'}"></i>
+                        <span>${item.label}</span>
+                    </button>
+                `;
+            };
+
+            if (nav) nav.innerHTML = navItems.map(buildHTML).join('');
+            if (mobileNav) mobileNav.innerHTML = navItems.map(buildHTML).join('');
+        }
+
+        // Render Content Dynamic Views
+        function renderContent() {
+            const container = document.getElementById('content-container');
+            if (!container) return;
+
+            switch (activeTab) {
+                case 'dashboard':
+                    container.innerHTML = getDashboardHTML();
+                    break;
+                case 'explore':
+                    container.innerHTML = getExploreHTML();
+                    break;
+                case 'my-projects':
+                    container.innerHTML = getMyProjectsHTML();
+                    break;
+                case 'saved':
+                    container.innerHTML = getSavedHTML();
+                    break;
+                case 'teammates':
+                    container.innerHTML = getTeammatesHTML();
+                    break;
+                case 'notifications':
+                    container.innerHTML = getNotificationsHTML();
+                    break;
+                case 'profile':
+                    container.innerHTML = getProfileHTML();
+                    break;
+                case 'settings':
+                    container.innerHTML = getSettingsHTML();
+                    break;
+                default:
+                    container.innerHTML = getDashboardHTML();
+            }
+        }
+
+        // VIEW HTML GENERATORS
+        function getDashboardHTML() {
+            return `
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">Welcome back, Ajay 👋</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Discover what the community is building today.</p>
+                    </div>
+                    <button onclick="openModal('new-project-modal')" class="bg-[#3168A1] hover:bg-[#265382] text-white font-medium px-4 py-2.5 rounded-xl shadow-md flex items-center justify-center space-x-2 self-start md:self-auto">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>New Project</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Main Feed -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="flex items-center space-x-2 border-b border-[var(--border-color)] pb-3">
+                            <button class="px-4 py-1.5 text-xs font-semibold rounded-full bg-[#3168A1] text-white">Latest</button>
+                            <button class="px-4 py-1.5 text-xs font-semibold rounded-full text-gray-600 dark:text-gray-300 hover:bg-[#CFE3E0]/40">Trending</button>
+                        </div>
+
+                        ${projects.map(p => renderProjectCard(p)).join('')}
+                    </div>
+
+                    <!-- Sidebar Section -->
+                    <div class="space-y-6">
+                        <div class="card-bg border border-[var(--border-color)] rounded-2xl p-5 shadow-sm">
+                            <h3 class="font-bold text-gray-900 dark:text-white text-sm mb-4 uppercase tracking-wider">Browse by Category</h3>
+                            <div class="space-y-1">
+                                ${['All Categories', 'Web Development', 'Mobile Development', 'AI/ML', 'Cloud', 'Data Science'].map((cat, i) => `
+                                    <button class="w-full text-left px-3 py-2 text-sm rounded-xl transition-colors ${i === 0 ? 'bg-[#CFE3E0]/40 text-[#3168A1] font-semibold dark:bg-[#1E3A40] dark:text-[#CFE3E0]' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'}">
+                                        ${cat}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getExploreHTML() {
+            return `
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Explore Projects</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Filter by category, status, or who needs teammates.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 card-bg p-4 rounded-2xl border border-[var(--border-color)]">
+                    <select class="px-3.5 py-2 text-sm rounded-xl border border-[var(--border-color)] bg-transparent">
+                        <option>All Categories</option>
+                        <option>Web Development</option>
+                        <option>Mobile Development</option>
+                        <option>AI/ML</option>
+                    </select>
+                    <select class="px-3.5 py-2 text-sm rounded-xl border border-[var(--border-color)] bg-transparent">
+                        <option>All Statuses</option>
+                        <option>In Development</option>
+                        <option>Active</option>
+                        <option>Idea</option>
+                    </select>
+                    <label class="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300 cursor-pointer ml-auto">
+                        <input type="checkbox" class="rounded text-[#3168A1] focus:ring-[#3168A1]">
+                        <span>Looking for teammates</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    ${projects.map(p => renderProjectCard(p)).join('')}
+                </div>
+            `;
+        }
+
+        function getMyProjectsHTML() {
+            const myProjs = projects.filter(p => p.author === 'Ajay N S');
+            return `
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900 dark:text-white">My Projects</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Projects you built and projects you joined.</p>
+                    </div>
+                    <button onclick="openModal('new-project-modal')" class="bg-[#3168A1] text-white px-4 py-2 rounded-xl text-sm font-medium">
+                        <i class="fa-solid fa-plus mr-1"></i> New project
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                    ${myProjs.map(p => renderProjectCard(p)).join('')}
+                </div>
+            `;
+        }
+
+        function getSavedHTML() {
+            const savedProjs = projects.filter(p => p.saved);
+            return `
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Saved Projects</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Projects you bookmarked to come back to.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                    ${savedProjs.length ? savedProjs.map(p => renderProjectCard(p)).join('') : '<p class="text-gray-500">No saved projects yet.</p>'}
+                </div>
+            `;
+        }
+
+        function getTeammatesHTML() {
+            return `
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Find Teammates</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Search developers by skill, college, or experience.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 card-bg p-4 rounded-2xl border border-[var(--border-color)]">
+                    <input type="text" placeholder="Skill (React, Python...)" class="px-3.5 py-2 text-sm rounded-xl border border-[var(--border-color)] bg-transparent">
+                    <input type="text" placeholder="College / University" class="px-3.5 py-2 text-sm rounded-xl border border-[var(--border-color)] bg-transparent">
+                    <select class="px-3.5 py-2 text-sm rounded-xl border border-[var(--border-color)] bg-transparent">
+                        <option>Any Experience</option>
+                        <option>Beginner</option>
+                        <option>Intermediate</option>
+                        <option>Advanced</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    ${teammates.map(t => `
+                        <div class="card-bg border border-[var(--border-color)] rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+                            <div class="flex items-start justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-12 h-12 rounded-full bg-[#CFE3E0] dark:bg-[#1E3A40] flex items-center justify-center font-bold text-[#3168A1] text-lg">
+                                        ${t.name.charAt(0)}
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-900 dark:text-white">${t.name}</h3>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">${t.role}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4 space-y-2">
+                                <p class="text-xs text-gray-500"><i class="fa-solid fa-graduation-cap mr-1"></i> ${t.college}</p>
+                                <div class="flex flex-wrap gap-1.5 pt-1">
+                                    ${t.skills.map(s => `<span class="px-2 py-0.5 text-xs rounded-md bg-[#CFE3E0]/40 text-[#1E4065] dark:bg-[#1E3A40] dark:text-[#CFE3E0]">${s}</span>`).join('')}
+                                </div>
+                            </div>
+                            <button onclick="showToast('Connect request sent to ${t.name}')" class="w-full mt-4 bg-[#3168A1] hover:bg-[#265382] text-white text-xs font-semibold py-2 rounded-xl transition-colors">
+                                Connect / Invite
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function getNotificationsHTML() {
+            return `
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Notifications</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Followers, likes, comments, requests, and invites.</p>
+                </div>
+
+                <div class="card-bg border border-[var(--border-color)] rounded-2xl divide-y divide-[var(--border-color)] overflow-hidden">
+                    ${notifications.map(n => `
+                        <div class="p-4 flex items-center justify-between hover:bg-[#CFE3E0]/10 transition-colors">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-2 h-2 rounded-full ${n.read ? 'bg-transparent' : 'bg-[#3168A1]'}"></div>
+                                <p class="text-sm text-gray-800 dark:text-gray-200">${n.text}</p>
+                            </div>
+                            <span class="text-xs text-gray-400">${n.time}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function getProfileHTML() {
+            return `
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Edit Profile</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Tell the community who you are and what you build.</p>
+                </div>
+
+                <div class="max-w-2xl card-bg border border-[var(--border-color)] rounded-2xl p-6 shadow-sm space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400 mb-1">Full Name</label>
+                        <input type="text" value="Ajay N S" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border-color)] bg-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400 mb-1">Bio</label>
+                        <textarea rows="3" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border-color)] bg-transparent">Computer Science Student || Full Stack Developer</textarea>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400 mb-1">College</label>
+                            <input type="text" value="Sri Shakthi Institute of Engineering" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border-color)] bg-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400 mb-1">Location</label>
+                            <input type="text" value="Coimbatore, Tamil Nadu" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border-color)] bg-transparent">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400 mb-1">Skills</label>
+                        <input type="text" value="Java, React, HTML, CSS, JS" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border-color)] bg-transparent">
+                    </div>
+                    <div class="pt-2">
+                        <button onclick="showToast('Profile updated successfully!')" class="bg-[#3168A1] hover:bg-[#265382] text-white px-5 py-2.5 rounded-xl font-medium text-sm shadow-md">
+                            Save Profile
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getSettingsHTML() {
+            return `
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Settings</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage your account preferences.</p>
+                </div>
+
+                <div class="max-w-2xl space-y-6">
+                    <div class="card-bg border border-[var(--border-color)] rounded-2xl p-6 shadow-sm">
+                        <h3 class="font-bold text-gray-900 dark:text-white text-base mb-4">Appearance</h3>
+                        <div class="flex items-center space-x-4">
+                            <button onclick="setTheme('light')" class="flex-1 py-3 px-4 rounded-xl border border-[var(--border-color)] flex items-center justify-center space-x-2 text-sm font-medium">
+                                <i class="fa-solid fa-sun text-amber-500"></i>
+                                <span>Light Mode</span>
+                            </button>
+                            <button onclick="setTheme('dark')" class="flex-1 py-3 px-4 rounded-xl border border-[var(--border-color)] flex items-center justify-center space-x-2 text-sm font-medium">
+                                <i class="fa-solid fa-moon text-indigo-400"></i>
+                                <span>Dark Mode</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Card Helper Component
+        function renderProjectCard(p) {
+            return `
+                <div class="card-bg border border-[var(--border-color)] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all">
+                    <!-- Banner Visual -->
+                    <div class="h-32 bg-gradient-to-r ${p.bannerBg} flex items-center justify-center relative">
+                        <span class="text-5xl font-black text-white/30">${p.initial}</span>
+                        <div class="absolute top-3 right-3">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-white/90 text-gray-800 shadow-sm">
+                                ${p.status}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Details -->
+                    <div class="p-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-7 h-7 rounded-full bg-[#3168A1] text-white flex items-center justify-center text-xs font-bold">
+                                    ${p.author.charAt(0)}
+                                </div>
+                                <span class="text-xs font-medium text-gray-700 dark:text-gray-300">${p.author}</span>
+                                <span class="text-xs text-gray-400">• ${p.time}</span>
+                            </div>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-gray-900 dark:text-white leading-snug">${p.title}</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-2">${p.description}</p>
+
+                        ${p.tags ? `
+                            <div class="flex flex-wrap gap-1.5 mt-3">
+                                ${p.tags.map(t => `<span class="px-2.5 py-0.5 text-xs rounded-full bg-[#CFE3E0]/40 text-[#1E4065] dark:bg-[#1E3A40] dark:text-[#CFE3E0] font-medium">${t}</span>`).join('')}
+                            </div>
+                        ` : ''}
+
+                        <div class="flex items-center justify-between mt-5 pt-3 border-t border-[var(--border-color)] text-xs text-gray-500">
+                            <div class="flex items-center space-x-4">
+                                <button onclick="likeProject(${p.id})" class="flex items-center space-x-1 hover:text-[#3168A1] transition-colors">
+                                    <i class="fa-regular fa-heart"></i>
+                                    <span>${p.likes}</span>
+                                </button>
+                                <button class="flex items-center space-x-1 hover:text-[#3168A1] transition-colors">
+                                    <i class="fa-regular fa-comment"></i>
+                                    <span>${p.comments}</span>
+                                </button>
+                            </div>
+                            <button onclick="toggleBookmark(${p.id})" class="text-gray-400 hover:text-[#3168A1] transition-colors">
+                                <i class="${p.saved ? 'fa-solid text-[#3168A1]' : 'fa-regular'} fa-bookmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Action Handlers
+        function openModal(id) {
+            document.getElementById(id)?.classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id)?.classList.add('hidden');
+        }
+
+        function toggleMobileDrawer() {
+            const drawer = document.getElementById('mobile-drawer');
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                setTimeout(() => drawer.classList.remove('opacity-0'), 10);
+            } else {
+                drawer.classList.add('opacity-0');
+                setTimeout(() => drawer.classList.add('hidden'), 300);
+            }
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+        }
+
+        function setTheme(theme) {
+            const html = document.documentElement;
+            if (theme === 'dark') {
+                html.classList.add('dark');
+            } else {
+                html.classList.remove('dark');
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function handleCreateProject(e) {
+            e.preventDefault();
+            showToast('Project published successfully!');
+            closeModal('new-project-modal');
+        }
+
+        function likeProject(id) {
+            const p = projects.find(item => item.id === id);
+            if (p) {
+                p.likes += 1;
+                renderContent();
+                showToast(`Liked ${p.title}`);
+            }
+        }
+
+        function toggleBookmark(id) {
+            const p = projects.find(item => item.id === id);
+            if (p) {
+                p.saved = !p.saved;
+                renderContent();
+                showToast(p.saved ? 'Project bookmarked!' : 'Removed from bookmarks');
+            }
+        }
+
+        function handleGlobalSearch(e) {
+            // Live Search filtering placeholder
+        }
+    </script>
+</body>
+</html>

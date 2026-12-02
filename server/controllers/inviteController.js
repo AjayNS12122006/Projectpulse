@@ -60,12 +60,25 @@ export const sendInvite = async (req, res, next) => {
 
 export const listInvites = async (req, res, next) => {
   try {
-    const invites = await Invite.find({ invitee: req.user._id, status: "pending" })
-      .sort({ createdAt: -1 })
-      .populate("project", "name description")
-      .populate("inviter", "name username profileImage");
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 30, 50);
+    const filter = { invitee: req.user._id, status: "pending" };
+    const [invites, total] = await Promise.all([
+      Invite.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate("project", "name description")
+        .populate("inviter", "name username profileImage"),
+      Invite.countDocuments(filter),
+    ]);
 
-    res.json({ invites: invites.filter((i) => i.project) });
+    res.json({
+      invites: invites.filter((i) => i.project),
+      page,
+      pages: Math.ceil(total / limit),
+      total,
+    });
   } catch (error) {
     next(error);
   }

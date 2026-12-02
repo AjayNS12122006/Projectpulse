@@ -1,4 +1,4 @@
-import { validationResult } from "express-validator";
+import { param, validationResult } from "express-validator";
 
 const validate = (req, res, next) => {
   const errors = validationResult(req);
@@ -9,3 +9,6 @@ const validate = (req, res, next) => {
 };
 
 export default validate;
+
+export const idParams = (...names) =>
+  names.map((name) => param(name).isMongoId().withMessage("Invalid ID"));

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import AppLayout from "../components/AppLayout.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import ImageUpload from "../components/ImageUpload.jsx";
 const Field = ({ label, hint, children }) => (
@@ -41,7 +41,7 @@ export default function EditProfile() {
       toast.success("Profile updated");
       navigate(`/u/${user.username}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update profile");
+      reportApiError(err, "Could not update profile");
     } finally {
       setSubmitting(false);
     }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ChevronUp, Trash2, Lightbulb } from "lucide-react";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { timeAgo } from "../utils/helpers.js";
 
 const STATUSES = ["Suggested", "Planned", "In Development", "Completed", "Rejected"];
@@ -23,11 +23,19 @@ export default function ProjectSuggestions({ project, user }) {
   const [posting, setPosting] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
     api
-      .get(`/projects/${project._id}/suggestions`)
-      .then((res) => setItems(res.data.suggestions))
-      .catch(() => toast.error("Could not load suggestions"))
-      .finally(() => setLoading(false));
+      .get(`/projects/${project._id}/suggestions`, { signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted) setItems(res.data.suggestions);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) reportApiError(error, "Could not load suggestions");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [project._id]);
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -42,7 +50,7 @@ export default function ProjectSuggestions({ project, user }) {
       setForm({ title: "", description: "" });
       toast.success("Suggestion posted");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not post suggestion");
+      reportApiError(err, "Could not post suggestion");
     } finally {
       setPosting(false);
     }
@@ -57,7 +65,7 @@ export default function ProjectSuggestions({ project, user }) {
         )
       );
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not vote");
+      reportApiError(err, "Could not vote");
     }
   };
 
@@ -67,7 +75,7 @@ export default function ProjectSuggestions({ project, user }) {
       setItems((prev) => prev.map((x) => (x._id === s._id ? { ...x, status } : x)));
       toast.success(`Marked as ${status}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not change status");
+      reportApiError(err, "Could not change status");
     }
   };
 
@@ -78,7 +86,7 @@ export default function ProjectSuggestions({ project, user }) {
       setItems((prev) => prev.filter((x) => x._id !== s._id));
       toast.success("Suggestion deleted");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not delete suggestion");
+      reportApiError(err, "Could not delete suggestion");
     }
   };
 

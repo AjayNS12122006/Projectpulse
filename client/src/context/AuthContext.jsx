@@ -8,6 +8,16 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const handleExpiredSession = () => {
+      localStorage.removeItem("pp_token");
+      setUser(null);
+      setLoading(false);
+    };
+    window.addEventListener("pp-auth-expired", handleExpiredSession);
+    return () => window.removeEventListener("pp-auth-expired", handleExpiredSession);
+  }, []);
+
+  useEffect(() => {
     const token = localStorage.getItem("pp_token");
     if (!token) {
       setLoading(false);

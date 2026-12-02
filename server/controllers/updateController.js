@@ -34,8 +34,8 @@ export const createUpdate = async (req, res, next) => {
       project: id,
       title: req.body.title,
       description: req.body.description,
-      images: toArray(req.body.images),
-      technologies: toArray(req.body.technologies),
+      images: toArray(req.body.images).slice(0, 10),
+      technologies: toArray(req.body.technologies).slice(0, 30),
       progress: Number(req.body.progress) || 0,
     });
 
@@ -64,8 +64,22 @@ export const listUpdates = async (req, res, next) => {
     if (!mongoose.isValidObjectId(id)) {
       return res.status(404).json({ message: "Project not found" });
     }
-    const updates = await ProjectUpdate.find({ project: id }).sort({ createdAt: -1 });
-    res.json({ updates: updates.map((u) => format(u, req.user?._id)) });
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 30, 50);
+    const filter = { project: id };
+    const [updates, total] = await Promise.all([
+      ProjectUpdate.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      ProjectUpdate.countDocuments(filter),
+    ]);
+    res.json({
+      updates: updates.map((u) => format(u, req.user?._id)),
+      page,
+      pages: Math.ceil(total / limit),
+      total,
+    });
   } catch (error) {
     next(error);
   }

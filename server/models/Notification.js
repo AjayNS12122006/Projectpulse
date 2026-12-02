@@ -16,12 +16,13 @@ export const NOTIFICATION_TYPES = [
   "suggestion",
    "suggestion_vote",
   "suggestion_status",
+  "message",
 
 ];
 
 const notificationSchema = new mongoose.Schema(
   {
-    recipient: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    recipient: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     sender: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     type: { type: String, enum: NOTIFICATION_TYPES, required: true },
     project: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null },
@@ -30,5 +31,7 @@ const notificationSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+notificationSchema.index({ recipient: 1, read: 1, createdAt: -1 });
 
 export default mongoose.model("Notification", notificationSchema);

@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import toast from "react-hot-toast";
 import { PlusCircle } from "lucide-react";
 import AppLayout from "../components/AppLayout.jsx";
 import ProjectCard from "../components/ProjectCard.jsx";
 import ProjectCardSkeleton from "../components/ProjectCardSkeleton.jsx";
-import api from "../services/api.js";
+import api, { reportApiError } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function MyProjects() {
@@ -16,9 +15,10 @@ export default function MyProjects() {
 
   useEffect(() => {
     setLoading(true);
+    const controller = new AbortController();
     const params = tab === "created" ? { owner: user._id } : { member: user._id };
     api
-      .get("/projects", { params: { ...params, limit: 30 } })
+      .get("/projects", { params: { ...params, limit: 30 }, signal: controller.signal })
       .then((res) => {
         const list =
           tab === "joined"
@@ -26,14 +26,23 @@ export default function MyProjects() {
             : res.data.projects;
         setProjects(list);
       })
-      .catch(() => toast.error("Could not load projects"))
-      .finally(() => setLoading(false));
+      .catch((error) => {
+        if (!controller.signal.aborted) reportApiError(error, "Could not load projects");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [tab, user._id]);
 
   const tabs = [
     { key: "created", label: "Created by me" },
     { key: "joined", label: "Joined" },
   ];
+
+  const handleDelete = (projectId) => {
+    setProjects((currentProjects) => currentProjects.filter((project) => project._id !== projectId));
+  };
 
   return (
     <AppLayout>
@@ -84,7 +93,13 @@ export default function MyProjects() {
             </Link>
           </div>
         ) : (
-          projects.map((p) => <ProjectCard key={p._id} project={p} />)
+          projects.map((p) => (
+            <ProjectCard
+              key={p._id}
+              project={p}
+              onDelete={tab === "created" ? handleDelete : undefined}
+            />
+          ))
         )}
       </div>
     </AppLayout>
