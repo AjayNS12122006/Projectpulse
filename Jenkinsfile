@@ -20,7 +20,7 @@ pipeline{
         stage('check'){
             steps{
                 sh 'sleep 10'
-                sh 'curl -f http://localhost:3000'
+                sh 'curl -f http://host.docker.internal:3000'
             }
 
         }
