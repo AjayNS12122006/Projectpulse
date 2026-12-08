@@ -14,13 +14,13 @@ pipeline{
         }
         stage('compsoe up'){
             steps{
-                sh 'docker compse up'
+                sh 'docker compse up -d'
             }
         }
         stage('check'){
             steps{
                 sh 'sleep 10'
-                curl -f http://localhost:3000
+                sh 'curl -f http://localhost:3000'
             }
 
         }
@@ -38,6 +38,9 @@ pipeline{
 }
 
             }
+            
         }
+        stage('docker logout'){
+            sh 'docker logout'
     }
 }
