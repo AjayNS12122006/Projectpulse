@@ -14,7 +14,7 @@ pipeline{
         }
         stage('compsoe up'){
             steps{
-                sh 'docker compse up -d'
+                sh 'docker compose up -d'
             }
         }
         stage('check'){
