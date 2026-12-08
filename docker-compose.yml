@@ -1,0 +1,26 @@
+services:
+  client:
+    build: ./client
+    image: projpuluse-client:v1
+    container_name: pulseCont-client
+    depends_on:
+      - server
+    ports:
+      - "3000:80"
+    networks:
+      - projPulse  
+
+  server:
+    build: ./server
+    image: projpulse-server:v1
+    container_name: prpjpulse-contsrever
+    ports:
+      - "5000:5000"
+    networks:
+      - projPulse
+
+networks:
+  projPulse:
+    driver: bridge  
+
+      
