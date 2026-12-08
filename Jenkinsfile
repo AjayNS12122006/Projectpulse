@@ -41,7 +41,9 @@ pipeline{
             
         }
         stage('docker logout'){
+            steps{
             sh 'docker logout'
+            }
     }
 }
 }
