@@ -28,7 +28,7 @@ pipeline{
         stage('docker login'){
             steps{
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-pat', passwordVariable: 'docker_pass', usernameVariable: 'Docker_user')]) {
-                sh 'echo "$docker_pass" || docker login -u $Docker_user --password-stdin'
+                sh 'echo "$docker_pass" | docker login -u $Docker_user --password-stdin'
 
                 sh 'docker tag projpulse-server:v1 $Docker_user/projectPulse-server:v1'
                 sh 'docker tag projectpulse-client:v1 $Docker_user/projectPulse-client:v1'
